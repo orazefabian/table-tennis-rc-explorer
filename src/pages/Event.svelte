@@ -1,7 +1,7 @@
 <script>
   import { getEventDetails } from '../lib/api.js';
   import { hasInAppHistory } from '../lib/router.js';
-  import { t } from '../lib/i18n.js';
+  import { t, errorText } from '../lib/i18n.js';
   import { classifyChange } from '../lib/utils.js';
   import Score from '../components/Score.svelte';
 
@@ -9,17 +9,17 @@
 
   let event = $state(null);
   let loading = $state(true);
-  let error = $state('');
+  let error = $state(null);
 
   $effect(() => {
     eventId; playerId;
     let cancelled = false;
     loading = true;
-    error = '';
+    error = null;
     event = null;
     getEventDetails(eventId, playerId)
       .then(data => { if (!cancelled) event = data; })
-      .catch(e => { if (!cancelled) error = e.message; })
+      .catch(e => { if (!cancelled) error = e; })
       .finally(() => { if (!cancelled) loading = false; });
     return () => { cancelled = true; };
   });
@@ -42,7 +42,7 @@
   {#if loading}
     <div class="loading">{$t.loadingEvent}</div>
   {:else if error}
-    <div class="error">{error}</div>
+    <div class="error">{errorText($t, error)}</div>
   {:else if event}
     <div class="event-header">
       <h1 class="event-title">{event.name}</h1>

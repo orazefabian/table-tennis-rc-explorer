@@ -147,6 +147,10 @@ const translations = {
     removePlayerNamed: (n) => `Remove ${n} from the comparison`,
     basePlayer: 'Base',
     colSets: 'Sets',
+    errNetwork: 'Network error — check your connection',
+    errNotFound: 'Not found',
+    errUpstream: 'Ratings Central is currently unavailable',
+    errGeneric: 'Something went wrong',
     compareInvalid: 'This comparison link is missing a player.',
 
     // Chart
@@ -294,6 +298,10 @@ const translations = {
     removePlayerNamed: (n) => `${n} aus dem Vergleich entfernen`,
     basePlayer: 'Basis',
     colSets: 'Sätze',
+    errNetwork: 'Netzwerkfehler — bitte Verbindung prüfen',
+    errNotFound: 'Nicht gefunden',
+    errUpstream: 'Ratings Central ist derzeit nicht erreichbar',
+    errGeneric: 'Etwas ist schiefgelaufen',
     compareInvalid: 'In diesem Vergleichslink fehlt ein Spieler.',
 
     // Chart
@@ -306,3 +314,13 @@ const translations = {
 };
 
 export const t = derived(lang, $lang => translations[$lang]);
+
+/** Translate an error thrown by src/lib/api.js into the given translation table. */
+export function errorText(tr, e) {
+  switch (e?.code) {
+    case 'network': return tr.errNetwork;
+    case 'notFound': return tr.errNotFound;
+    case 'upstream': return tr.errUpstream;
+    default: return tr.errGeneric;
+  }
+}

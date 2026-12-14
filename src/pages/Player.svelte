@@ -1,5 +1,5 @@
 <script>
-  import { t } from '../lib/i18n.js';
+  import { t, errorText } from '../lib/i18n.js';
   import { getPlayerInfo, getPlayerHistory, getPlayerMatches } from '../lib/api.js';
   import { parseRating, splitRating } from '../lib/utils.js';
   import { rememberPlayer, lastQuery } from '../lib/recent.js';
@@ -16,7 +16,7 @@
   let matches = $state([]);
   let headToHead = $state([]);
   let loading = $state(true);
-  let error = $state('');
+  let error = $state(null);
 
   const TAB_KEYS = ['overview', 'matches', 'history', 'season', 'h2h'];
   // Unknown tab names in a shared link fall back to the overview.
@@ -51,7 +51,7 @@
   async function loadData(id) {
     const thisLoad = ++loadId;
     loading = true;
-    error = '';
+    error = null;
     try {
       const [info, hist, matchData] = await Promise.all([
         getPlayerInfo(id),
@@ -66,7 +66,7 @@
       rememberPlayer({ id: info.id, name: info.name, rating: info.rating, country: info.country });
     } catch (e) {
       if (thisLoad !== loadId) return;
-      error = e.message;
+      error = e;
       player = null;
     }
     loading = false;
@@ -140,7 +140,7 @@
       <span class="sk sk-chart"></span>
     </div>
   {:else if error}
-    <div class="error">{error}</div>
+    <div class="error">{errorText($t, error)}</div>
   {:else if player}
     <header class="player-header">
       <span class="avatar" aria-hidden="true">{initials}</span>

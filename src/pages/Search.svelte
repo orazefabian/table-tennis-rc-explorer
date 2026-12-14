@@ -1,6 +1,6 @@
 <script>
   import { searchPlayers } from "../lib/api.js";
-  import { t, lang } from "../lib/i18n.js";
+  import { t, lang, errorText } from "../lib/i18n.js";
   import { rememberQuery, getRecentPlayers, clearRecentPlayers } from "../lib/recent.js";
   import { splitRating, isExactNameMatch, relativeTimeFrom, parseDate } from "../lib/utils.js";
   import { onDestroy } from "svelte";
@@ -12,7 +12,7 @@
   let query = $state(urlQuery);
   let results = $state([]);
   let loading = $state(false);
-  let error = $state("");
+  let error = $state(null);
   let searched = $state(false);
   // Query the current results belong to, so grouping doesn't shift while the
   // user keeps typing before the next search fires.
@@ -87,7 +87,7 @@
     query = urlQuery;
     clearTimeout(debounceTimer);
     if (urlQuery.trim().length >= 2) doSearch({ updateUrl: false });
-    else { results = []; searched = false; error = ""; }
+    else { results = []; searched = false; error = null; }
   });
 
   function handleInput(e) {
@@ -110,7 +110,7 @@
 
     const thisSearch = ++searchId;
     loading = true;
-    error = "";
+    error = null;
     searched = true;
     try {
       const found = await searchPlayers(q);
@@ -120,7 +120,7 @@
       rememberQuery(q);
     } catch (e) {
       if (thisSearch !== searchId) return;
-      error = e.message;
+      error = e;
       results = [];
     }
     if (thisSearch === searchId) loading = false;
@@ -160,7 +160,7 @@
   {/if}
 
   {#if error}
-    <div class="error">{error}</div>
+    <div class="error">{errorText($t, error)}</div>
   {/if}
 
   {#if !searched && !loading && query.trim().length < 2 && recent.length > 0}
