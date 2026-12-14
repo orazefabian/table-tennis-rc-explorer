@@ -1,7 +1,7 @@
 <script>
   import { onDestroy } from 'svelte';
   import { searchPlayers } from '../lib/api.js';
-  import { t } from '../lib/i18n.js';
+  import { t, errorText } from '../lib/i18n.js';
 
   // A compact "find any Ratings Central player" box. Picking a result calls
   // `onpick(player)` and clears the box; players whose IDs are in `exclude`
@@ -11,7 +11,7 @@
   let query = $state('');
   let results = $state([]);
   let loading = $state(false);
-  let error = $state('');
+  let error = $state(null);
   let searched = $state(false);
 
   let debounceTimer;
@@ -29,7 +29,7 @@
     results = [];
     searched = false;
     loading = false;
-    error = '';
+    error = null;
   }
 
   function handleInput(e) {
@@ -59,7 +59,7 @@
     if (q.length < 2) return;
     const thisSearch = ++searchId;
     loading = true;
-    error = '';
+    error = null;
     searched = true;
     try {
       const found = await searchPlayers(q);
@@ -67,7 +67,7 @@
       results = found;
     } catch (e) {
       if (thisSearch !== searchId) return;
-      error = e.message;
+      error = e;
       results = [];
     }
     if (thisSearch === searchId) loading = false;
@@ -96,7 +96,7 @@
       {:else if loading}
         <div class="picker-note">{$t.searching}</div>
       {:else if error}
-        <div class="picker-note picker-error">{error}</div>
+        <div class="picker-note picker-error">{errorText($t, error)}</div>
       {:else if searched && visible.length === 0}
         <div class="picker-note">{$t.noPlayersFound(query.trim())}</div>
       {:else}
