@@ -1,7 +1,7 @@
 <script>
   import { untrack } from 'svelte';
   import { navigate, hasInAppHistory } from '../lib/router.js';
-  import { t } from '../lib/i18n.js';
+  import { t, errorText } from '../lib/i18n.js';
   import { getPlayerInfo, getPlayerHistory, getPlayerMatches } from '../lib/api.js';
   import { parseSets, classifyChange, parseDate } from '../lib/utils.js';
   import Score from '../components/Score.svelte';
@@ -24,7 +24,7 @@
   let baseId = $derived(ids[0] || '');
 
   let opponent = $state(null);
-  let opponentError = $state('');
+  let opponentError = $state(null);
 
   // id -> { status: 'loading' | 'ok' | 'error', info, matches, eventNames, error }
   let players = $state({});
@@ -37,10 +37,10 @@
     const id = opponentId;
     const thisLoad = ++opponentLoad;
     opponent = null;
-    opponentError = '';
+    opponentError = null;
     getPlayerInfo(id).then(
       info => { if (thisLoad === opponentLoad) opponent = info; },
-      e => { if (thisLoad === opponentLoad) opponentError = e.message; },
+      e => { if (thisLoad === opponentLoad) opponentError = e; },
     );
   });
 
@@ -65,7 +65,7 @@
 
     if (info.status === 'rejected' || matchData.status === 'rejected') {
       const reason = info.status === 'rejected' ? info.reason : matchData.reason;
-      players[id] = { status: 'error', error: reason?.message || String(reason) };
+      players[id] = { status: 'error', error: reason };
       return;
     }
 
@@ -151,7 +151,7 @@
   {#if !baseId}
     <div class="error">{$t.compareInvalid}</div>
   {:else if opponentError}
-    <div class="error">{opponentError}</div>
+    <div class="error">{errorText($t, opponentError)}</div>
   {:else}
     <div class="compare-header">
       <span class="compare-vs">{$t.compareTitle}</span>
@@ -185,7 +185,7 @@
                   {#if row.entry.status === 'loading'}
                     <div class="row-note">{$t.loadingPlayer}</div>
                   {:else if row.entry.status === 'error'}
-                    <div class="row-note row-error">{row.entry.error}</div>
+                    <div class="row-note row-error">{errorText($t, row.entry.error)}</div>
                   {:else if row.stats.matches.length === 0}
                     <div class="row-note">{$t.noMatchesVsOpponent}</div>
                   {/if}

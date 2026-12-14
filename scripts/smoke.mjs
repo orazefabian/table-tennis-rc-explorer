@@ -239,7 +239,7 @@ await step('unknown player', async () => {
   await page.goto(`${BASE}/#/player/99999999`);
   await page.waitForSelector('.error, .player-header', { timeout: 30000 });
   const errText = (await page.textContent('.error').catch(() => '')) || '';
-  check('unknown player shows a clean error', /not found/i.test(errText) && !errText.includes('http'), errText);
+  check('unknown player shows a clean error', /not found|nicht gefunden/i.test(errText) && !errText.includes('http'), errText);
 });
 
 expectingErrors = false;
