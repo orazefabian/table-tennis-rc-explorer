@@ -22,6 +22,17 @@
   // Unknown tab names in a shared link fall back to the overview.
   let activeTab = $derived(TAB_KEYS.includes(tab) ? tab : 'overview');
 
+  let tabsNav = $state();
+  // On phones the tab bar scrolls horizontally; keep the active tab visible.
+  $effect(() => {
+    activeTab; player;
+    const nav = tabsNav;
+    const el = nav?.querySelector('a.active');
+    if (!nav || !el) return;
+    const target = el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2;
+    nav.scrollLeft = Math.max(0, target);
+  });
+
   let tabs = $derived([
     { key: 'overview', label: $t.tabOverview },
     { key: 'matches', label: $t.tabMatches, count: matches.length },
@@ -161,7 +172,7 @@
       </div>
     </header>
 
-    <nav class="tabs" aria-label={player.name}>
+    <nav class="tabs" aria-label={player.name} bind:this={tabsNav}>
       {#each tabs as tb (tb.key)}
         <a
           href={tabHref(tb.key)}
