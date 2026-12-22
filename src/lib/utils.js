@@ -19,12 +19,11 @@ export function parseRating(s) {
  */
 export function parseScore(scoreStr) {
   if (!scoreStr) return null;
-  const normalized = scoreStr.replace(/[–—]/g, '-');
-  const parts = normalized.split('-').filter(p => p.trim());
-  if (parts.length !== 2) return null;
-  const setsWon = parseInt(parts[0], 10);
-  const setsLost = parseInt(parts[1], 10);
-  if (isNaN(setsWon) || isNaN(setsLost)) return null;
+  // Only a complete "3-1" counts; "8 6 -6 10" (per-game points) must not match.
+  const m = scoreStr.replace(/[−–—]/g, '-').match(/^\s*(\d+)(?:-| - )(\d+)\s*$/);
+  if (!m) return null;
+  const setsWon = parseInt(m[1], 10);
+  const setsLost = parseInt(m[2], 10);
   return { setsWon, setsLost };
 }
 
