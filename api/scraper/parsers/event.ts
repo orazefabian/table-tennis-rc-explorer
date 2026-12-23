@@ -58,7 +58,7 @@ function parseEventDetail(html: string, eventId: string, playerId?: string | nul
   if (playerId) {
     const playerLi = $('ul.Detailed li.Header.PlayerBorder').filter((_, el) => {
       const href = $(el).find('a').attr('href') || '';
-      return href.includes(`PlayerID=${playerId}`);
+      return extractPlayerId(href) === playerId;
     }).first();
 
     if (!playerLi.length) {
