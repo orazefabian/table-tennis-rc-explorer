@@ -87,7 +87,7 @@
     query = urlQuery;
     clearTimeout(debounceTimer);
     if (urlQuery.trim().length >= 2) doSearch({ updateUrl: false });
-    else { results = []; searched = false; error = null; }
+    else resetSearch();
   });
 
   function handleInput(e) {
@@ -95,6 +95,23 @@
     clearTimeout(debounceTimer);
     if (query.trim().length >= 2) {
       debounceTimer = setTimeout(doSearch, 400);
+    } else {
+      resetSearch();
+    }
+  }
+
+  // Back to the start state: drop results/errors, cancel any search in flight
+  // and make sure a late response cannot bring results back.
+  function resetSearch() {
+    searchId++;
+    loading = false;
+    results = [];
+    resultsQuery = "";
+    searched = false;
+    error = null;
+    if (syncedQuery) {
+      syncedQuery = "";
+      window.history.replaceState(null, "", "#/search");
     }
   }
 
@@ -112,6 +129,7 @@
     loading = true;
     error = null;
     searched = true;
+    // Don't keep showing results (or "no players") of an older query as if they belonged to this one.
     try {
       const found = await searchPlayers(q);
       if (thisSearch !== searchId) return;
@@ -196,8 +214,8 @@
         </div>
       {/each}
     </div>
-  {:else if searched && results.length === 0}
-    <div class="empty">{$t.noPlayersFound(query)}</div>
+  {:else if searched && !error && results.length === 0}
+    <div class="empty">{$t.noPlayersFound(resultsQuery)}</div>
   {:else if results.length > 0}
     <div class="results-toolbar">
       <div class="results-count">{$t.playersFound(results.length)}</div>
