@@ -1,6 +1,7 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import fetch from 'node-fetch';
+import { registerRankings } from './rankings.js';
 
 import {
   fetchPage,
@@ -181,5 +182,7 @@ app.get('/api/player/:id/graph', async (req: Request, res: Response) => {
     sendError(res, err, 'Graph error', 'Rating graph not found');
   }
 });
+
+registerRankings(app, sendError);
 
 export default app;

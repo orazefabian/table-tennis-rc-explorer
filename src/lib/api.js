@@ -30,6 +30,10 @@ export async function searchPlayers(name) {
   return getJson(`${BASE}/search?name=${encodeURIComponent(name)}`);
 }
 
+export async function getRankings({ country, gender, months }) {
+  return getJson(`${BASE}/rankings?${new URLSearchParams({ country, gender, months })}`);
+}
+
 export async function getPlayerInfo(id) {
   return getJson(`${BASE}/player/${id}`);
 }

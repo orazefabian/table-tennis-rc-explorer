@@ -47,6 +47,7 @@ API Endpoints:
 | `GET /api/player/:id/matches` | Match results + head-to-head summary |
 | `GET /api/event/:id?playerID=` | Event details (optional player filter) |
 | `GET /api/player/:id/graph` | Rating graph image proxy |
+| `GET /api/rankings?country=&gender=&months=` | Active players of a country by rating (`api/rankings.ts`, cached 6 hours) |
 
 ### Frontend (Svelte 5 + Vite)
 - **`src/App.svelte`** - Root layout, hash-based routing, language toggle
@@ -67,6 +68,8 @@ API Endpoints:
 - `#/compare/:opponentId?players=<baseId>,<id>,…` - Comparison against one opponent; the first
   player is the pinned base. Adding/removing players rewrites the URL with `replaceState`
   (no `hashchange`), so `Compare.svelte` keeps the list locally and resyncs on route changes
+- `#/rankings?country=AUT&gender=F&months=24` - Ranking of a country's active players. The filters
+  are kept in the URL; `gender` and `months` (12 or 24) are optional
 
 ## Tech Stack
 | Layer | Technology |
