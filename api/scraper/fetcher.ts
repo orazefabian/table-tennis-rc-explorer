@@ -11,6 +11,9 @@ class UpstreamError extends Error {
   }
 }
 
+/** How long Ratings Central may take before a request counts as failed. */
+const UPSTREAM_TIMEOUT = parseInt(process.env.UPSTREAM_TIMEOUT || '15000', 10);
+
 interface FetchOptions extends RequestInit {
   headers?: Record<string, string>;
 }
@@ -26,12 +29,19 @@ async function fetchPage(url: string, options: FetchOptions = {}): Promise<strin
   if (cached) return cached;
 
   const headers = { ...DEFAULT_HEADERS, ...options.headers };
-  const res = await fetch(url, { ...options, headers });
-
+  let res;
+  let html;
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT), ...options, headers });
+    html = await res.text();
+  } catch (e) {
+    // No usable answer (timeout, connection refused, DNS): the site is down for us.
+    console.warn('Ratings Central request failed:', (e as Error).message);
+    throw new UpstreamError(503);
+  }
   if (!res.ok) throw new UpstreamError(res.status);
-  const html = await res.text();
   await setCache(url, html);
   return html;
 }
 
-export { fetchPage, UpstreamError };
+export { fetchPage, UpstreamError, UPSTREAM_TIMEOUT };

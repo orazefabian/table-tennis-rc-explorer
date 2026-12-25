@@ -10,6 +10,8 @@ interface RedisClient {
 }
 
 const CACHE_TTL = parseInt(process.env.CACHE_TTL || '300000', 10);
+/** Pages kept in memory; the least recently used ones are dropped first. */
+const CACHE_MAX_ENTRIES = parseInt(process.env.CACHE_MAX_ENTRIES || '200', 10);
 const REDIS_URL = process.env.REDIS_URL || null;
 const REDIS_TOKEN = process.env.REDIS_TOKEN;
 
@@ -48,8 +50,12 @@ async function getCached(key: string): Promise<string | null> {
 
   const mem = getInMemoryCache();
   const entry = mem.get(key);
-  if (entry && Date.now() - entry.ts < CACHE_TTL) return entry.data;
   mem.delete(key);
+  if (entry && Date.now() - entry.ts < CACHE_TTL) {
+    // Re-insert so that the Map's order runs from least to most recently used.
+    mem.set(key, entry);
+    return entry.data;
+  }
   return null;
 }
 
@@ -64,7 +70,12 @@ async function setCache(key: string, data: string): Promise<void> {
   }
 
   const mem = getInMemoryCache();
+  mem.delete(key);
   mem.set(key, { data, ts: Date.now() });
+  for (const oldest of mem.keys()) {
+    if (mem.size <= CACHE_MAX_ENTRIES) break;
+    mem.delete(oldest);
+  }
 }
 
 async function clearCache(): Promise<void> {
@@ -83,5 +94,5 @@ async function clearCache(): Promise<void> {
 
 const isRedisConfigured = !!REDIS_URL;
 
-export { getCached, setCache, clearCache, CACHE_TTL, isRedisConfigured, initRedis };
+export { getCached, setCache, clearCache, CACHE_TTL, CACHE_MAX_ENTRIES, isRedisConfigured, initRedis };
 export type { CacheEntry, RedisClient };

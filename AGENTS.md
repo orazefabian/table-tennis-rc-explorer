@@ -16,6 +16,16 @@ All data is scraped from [Ratings Central](https://www.ratingscentral.com) using
 - **Local dev**: In-memory Map with 5-minute TTL
 - **Production (Vercel)**: Optional Redis (Upstash) via `REDIS_URL` env var
 - Cache TTL configurable via `CACHE_TTL` env var (default: 300000ms)
+- In memory at most `CACHE_MAX_ENTRIES` pages are kept (default: 200)
+- **Edge and browser**: successful API responses carry `s-maxage=300`; `src/lib/api.js` keeps
+  responses in memory for 5 minutes, never errors
+
+### API limits (`api/limits.ts`)
+- IDs must be numeric (400 otherwise, no upstream request)
+- `/api/events/names`: at most 40 IDs per request; `getEventNames` splits longer lists
+- `/api/search`: at most 100 characters; the first 4 words are looked up, the rest only filter
+- At most 5 parallel upstream requests per API call, each limited by `UPSTREAM_TIMEOUT` (15000ms)
+- CORS: only the app's own domain and localhost; `ALLOWED_ORIGINS` overrides the list
 
 ## Architecture
 
@@ -86,13 +96,14 @@ API Endpoints:
 | `npm run dev:all` | Run both concurrently |
 | `npm run build` | Build frontend to `dist/` |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run the unit tests (`*.test.js`, `*.test.ts`) |
 | `npm run smoke` | Playwright smoke test of the main flows (needs `dev:all` running) |
 | `npm run preview` | Preview production build |
 
 ## Deployment
 - **Vercel** hosts both static frontend and serverless API
 - `vercel.json` disables GitHub auto-deploy; uses tagged releases instead
-- **`ci.yml`** - Runs lint + build on every push/PR to main
+- **`ci.yml`** - Runs lint, typecheck, tests and build on every push/PR to main
 - **`deploy.yml`** - Deploys to Vercel on `v*` tag push (e.g., `v1.2.0`)
 
 ## Key Conventions
