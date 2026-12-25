@@ -1,7 +1,7 @@
 <script>
   import { untrack } from 'svelte';
   import { navigate, hasInAppHistory } from '../lib/router.js';
-  import { t, errorText } from '../lib/i18n.js';
+  import { t, errorText, setPageTitle } from '../lib/i18n.js';
   import { getPlayerInfo, getPlayerHistory, getPlayerMatches } from '../lib/api.js';
   import { parseSets, classifyChange, parseDate } from '../lib/utils.js';
   import Score from '../components/Score.svelte';
@@ -143,6 +143,7 @@
   }
 
   let opponentName = $derived(opponent?.name || `ID ${opponentId}`);
+  $effect(() => setPageTitle(opponent?.name || null));
 </script>
 
 <div class="compare-page">
