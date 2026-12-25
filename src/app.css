@@ -98,6 +98,7 @@ h2,
   color: var(--text);
   font-weight: 700;
   font-size: 1.2rem;
+  white-space: nowrap;
 }
 
 .logo-icon {
@@ -111,6 +112,13 @@ h2,
 .tagline {
   color: var(--text-muted);
   font-size: 0.85rem;
+}
+
+/* The search needs the room first. */
+@media (max-width: 900px) {
+  .tagline {
+    display: none;
+  }
 }
 
 .lang-spacer {
@@ -1650,6 +1658,7 @@ button.sortable:focus-visible {
 @media (max-width: 640px) {
   /* Header */
   .header {
+    gap: 0.5rem;
     padding: 0.6rem 1rem;
   }
 

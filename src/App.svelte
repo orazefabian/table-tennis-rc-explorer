@@ -1,5 +1,6 @@
 <script>
   import { lang, t } from './lib/i18n.js';
+  import HeaderSearch from './components/HeaderSearch.svelte';
   import Search from './pages/Search.svelte';
   import Player from './pages/Player.svelte';
   import Event from './pages/Event.svelte';
@@ -49,6 +50,7 @@
     </a>
     <span class="tagline">{$t.tagline}</span>
     <div class="lang-spacer"></div>
+    {#if current.page !== 'search'}<HeaderSearch />{/if}
     <button class="lang-toggle" onclick={toggleLang} aria-label="Switch language">
       {$lang === 'en' ? 'DE' : 'EN'}
     </button>

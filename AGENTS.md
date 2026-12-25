@@ -60,7 +60,8 @@ API Endpoints:
 - **`src/lib/router.js`** - Hash-based client-side router
 
 ### Routing
-- `#/search` - Search page (default)
+- `#/search` - Search page (default); other pages have the same search in the header (`HeaderSearch`).
+  A query of digits only is looked up as a player ID
 - `#/player/:id[/:tab]` - Player profile; `:tab` is `matches`, `history`, `season` or `h2h` (none = overview).
   Switching tabs uses `location.replace`, so Back leaves the profile instead of stepping through tabs
 - `#/event/:eventId/:playerId` - Event detail with player context

@@ -1,12 +1,18 @@
 <script>
   import { onDestroy } from 'svelte';
-  import { searchPlayers } from '../lib/api.js';
+  import { findPlayers } from '../lib/search.js';
   import { t, errorText } from '../lib/i18n.js';
 
   // A compact "find any Ratings Central player" box. Picking a result calls
   // `onpick(player)` and clears the box; players whose IDs are in `exclude`
   // are left out of the results.
-  let { onpick, exclude = [], placeholder = '' } = $props();
+  let { onpick, exclude = [], placeholder = '', autofocus = false, onclose = () => {} } = $props();
+
+  let root = $state();
+  let input = $state();
+  $effect(() => {
+    if (autofocus) input?.focus();
+  });
 
   let query = $state('');
   let results = $state([]);
@@ -49,9 +55,24 @@
     if (e.key === 'Enter') {
       clearTimeout(debounceTimer);
       doSearch();
-    } else if (e.key === 'Escape') {
-      reset();
     }
+  }
+
+  // Arrow keys walk through the box and its results, Escape leaves them.
+  function handleNavigation(e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      reset();
+      input?.focus();
+      onclose();
+      return;
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const stops = [input, ...root.querySelectorAll('.picker-results li button')];
+    const next = stops.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1);
+    if (next < 0 || next >= stops.length) return;
+    e.preventDefault();
+    stops[next].focus();
   }
 
   async function doSearch() {
@@ -62,7 +83,7 @@
     error = null;
     searched = true;
     try {
-      const found = await searchPlayers(q);
+      const found = await findPlayers(q);
       if (thisSearch !== searchId) return;
       results = found;
     } catch (e) {
@@ -79,9 +100,11 @@
   }
 </script>
 
-<div class="player-picker">
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="player-picker" bind:this={root} onkeydown={handleNavigation}>
   <input
     type="search"
+    bind:this={input}
     placeholder={placeholder || $t.enterPlayerName}
     aria-label={placeholder || $t.enterPlayerName}
     value={query}
