@@ -150,10 +150,13 @@ export function isExactNameMatch(query, playerName) {
  */
 export function relativeTimeFrom(date, lang = 'en', now = new Date()) {
   if (!date) return '';
-  const days = Math.round((now - date) / 86400000);
-  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
-  if (days < 7) return rtf.format(-Math.max(days, 0), 'day');
-  if (days < 60) return rtf.format(-Math.round(days / 7), 'week');
-  if (days < 365) return rtf.format(-Math.round(days / 30.44), 'month');
-  return rtf.format(-Math.round(days / 365.25), 'year');
+  const days = Math.max(0, Math.round((now - date) / 86400000));
+  // "today", "yesterday", but "1 month ago" rather than the vaguer "last month".
+  if (days < 7) return new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-days, 'day');
+  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'always' });
+  // Always rounded down, and in months up to two years: 18 months must not
+  // read as "2 years ago".
+  if (days < 60) return rtf.format(-Math.floor(days / 7), 'week');
+  if (days < 731) return rtf.format(-Math.floor(days / 30.44), 'month');
+  return rtf.format(-Math.floor(days / 365.25), 'year');
 }

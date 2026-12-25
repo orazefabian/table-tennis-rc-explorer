@@ -1,7 +1,10 @@
 <script>
   import { t, errorText } from '../lib/i18n.js';
   import { getPlayerInfo, getPlayerHistory, getPlayerMatches } from '../lib/api.js';
-  import { parseRating, splitRating } from '../lib/utils.js';
+  import { splitRating } from '../lib/utils.js';
+  import { formatDate } from '../lib/format.js';
+  import { lang } from '../lib/i18n.js';
+  import { ratingExtremes } from '../lib/rating.js';
   import { rememberPlayer, lastQuery } from '../lib/recent.js';
   import RatingChart from '../components/RatingChart.svelte';
   import HistoryTable from '../components/HistoryTable.svelte';
@@ -108,7 +111,7 @@
   });
 
   let kpis = $derived.by(() => {
-    const finals = history.map(e => parseRating(e.finalRating)).filter(Boolean);
+    const extremes = ratingExtremes(history);
     const wins = matches.filter(m => m.result === 'W').length;
     const losses = matches.filter(m => m.result === 'L').length;
     const opponents = headToHead.filter(h => h.name !== 'total').length;
@@ -116,8 +119,12 @@
     const recent = history.slice(0, 5).map(e => toNumber(e.change)).filter(n => n !== null);
     const form = recent.reduce((a, b) => a + b, 0);
     const list = [];
-    if (finals.length) {
-      list.push({ label: $t.kpiPeak, value: Math.round(Math.max(...finals)), sub: $t.kpiLowest(Math.round(Math.min(...finals))) });
+    if (extremes) {
+      list.push({
+        label: extremes.provisional ? `${$t.kpiPeak} (${$t.kpiProvisional})` : $t.kpiPeak,
+        value: extremes.peak,
+        sub: $t.kpiLowest(extremes.lowest),
+      });
     }
     if (matches.length) {
       list.push({ label: $t.kpiWinRate, value: `${Math.round((wins / matches.length) * 100)} %`, sub: $t.kpiRecord(wins, losses) });
@@ -167,7 +174,7 @@
           {#if player.primaryClub}<span class="meta-chip">{player.primaryClub}</span>{/if}
           {#if sexLabel}<span class="meta-chip">{sexLabel}</span>{/if}
           <span class="meta-chip id-chip">ID {player.id}</span>
-          {#if history[0]?.date}<span class="meta-chip">{$t.lastActive(history[0].date)}</span>{/if}
+          {#if history[0]?.date}<span class="meta-chip">{$t.lastActive(formatDate(history[0].date, $lang))}</span>{/if}
         </div>
       </div>
     </header>
