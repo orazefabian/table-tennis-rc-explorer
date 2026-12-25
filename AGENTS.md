@@ -64,6 +64,7 @@ API Endpoints:
 - `#/player/:id[/:tab]` - Player profile; `:tab` is `matches`, `history`, `season` or `h2h` (none = overview).
   Switching tabs uses `location.replace`, so Back leaves the profile instead of stepping through tabs
 - `#/event/:eventId/:playerId` - Event detail with player context
+- `#/event/:eventId` - All participants of an event
 - `#/compare/:opponentId?players=<baseId>,<id>,…` - Comparison against one opponent; the first
   player is the pinned base. Adding/removing players rewrites the URL with `replaceState`
   (no `hashchange`), so `Compare.svelte` keeps the list locally and resyncs on route changes
