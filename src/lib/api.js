@@ -14,8 +14,31 @@ function codeForStatus(status) {
   return 'generic';
 }
 
+// Responses are kept in memory for a few minutes so that going back to a page
+// shows it at once. Requests still running are shared too, failed ones are
+// dropped so that a retry asks the server again. A page reload clears it all.
+const CACHE_TTL = 5 * 60 * 1000;
+const CACHE_MAX = 60;
+const cache = new Map();
+
+function getJson(url) {
+  const hit = cache.get(url);
+  cache.delete(url);
+  if (hit && Date.now() - hit.ts < CACHE_TTL) {
+    cache.set(url, hit); // keeps the Map ordered by last use
+    return hit.promise;
+  }
+  const entry = { ts: Date.now(), promise: requestJson(url) };
+  cache.set(url, entry);
+  entry.promise.catch(() => {
+    if (cache.get(url) === entry) cache.delete(url);
+  });
+  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+  return entry.promise;
+}
+
 /** Fetch JSON from the API; failures throw an ApiError with a language-neutral code. */
-async function getJson(url) {
+async function requestJson(url) {
   let res;
   try {
     res = await fetch(url);
@@ -47,6 +70,14 @@ export async function getEventDetails(eventId, playerId) {
   return getJson(url);
 }
 
+// The API answers at most this many events per request (MAX_EVENT_NAMES).
+const EVENT_NAMES_PER_REQUEST = 40;
+
 export async function getEventNames(eventIds) {
-  return getJson(`${BASE}/events/names?ids=${eventIds.join(',')}`);
+  const names = {};
+  for (let i = 0; i < eventIds.length; i += EVENT_NAMES_PER_REQUEST) {
+    const ids = eventIds.slice(i, i + EVENT_NAMES_PER_REQUEST);
+    Object.assign(names, await getJson(`${BASE}/events/names?ids=${ids.join(',')}`));
+  }
+  return names;
 }

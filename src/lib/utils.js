@@ -1,3 +1,5 @@
+import { sameWord } from './names.js';
+
 /**
  * Extract a numeric rating from strings like "1523.45 ±12.3".
  * Returns 0 if input is falsy or no number is found.
@@ -131,17 +133,23 @@ export function splitRating(s) {
   return { value: Number(m[1]), deviation: m[2] != null ? Number(m[2]) : null };
 }
 
-const nameTokens = (s) =>
-  String(s || '').toLowerCase().split(/[\s,]+/).filter(Boolean).sort();
+const nameTokens = (s) => String(s || '').split(/[\s,]+/).filter(Boolean);
 
 /**
  * True when a search query names exactly this player, in any order:
  * "Ma Long" and "long ma" both match "Ma, Long", but not "Long, Mark".
+ * Umlauts may be typed as "ö", "o" or "oe".
  */
 export function isExactNameMatch(query, playerName) {
   const q = nameTokens(query);
   const n = nameTokens(playerName);
-  return q.length > 0 && q.length === n.length && q.every((t, i) => t === n[i]);
+  if (q.length === 0 || q.length !== n.length) return false;
+  return q.every((t) => {
+    const i = n.findIndex((x) => sameWord(t, x));
+    if (i < 0) return false;
+    n.splice(i, 1);
+    return true;
+  });
 }
 
 /**

@@ -3,6 +3,18 @@ import cors from 'cors';
 import fetch from 'node-fetch';
 
 import {
+  MAX_EVENT_NAMES,
+  MAX_PARALLEL,
+  MAX_SEARCH_LENGTH,
+  MAX_SEARCH_WORDS,
+  badRequest,
+  isAllowedOrigin,
+  isId,
+  mapLimit,
+  requireId
+} from './limits.js';
+import { nameContains, searchVariants } from '../src/lib/names.js';
+import {
   fetchPage,
   BASE_URL,
   parsePlayerRows,
@@ -13,12 +25,23 @@ import {
   parseEventName,
   isRedisConfigured,
   initRedis,
+  UPSTREAM_TIMEOUT,
   UpstreamError
 } from './scraper/index.js';
 
 const app = express();
 
-app.use(cors());
+app.use(cors({ origin: (origin, done) => done(null, !!origin && isAllowedOrigin(origin)) }));
+app.param('id', requireId);
+
+/**
+ * Send a successful response that Vercel's edge may reuse for five minutes.
+ * Browsers revalidate, so a reload is never served from their own cache.
+ */
+function sendData(res: Response, data: unknown): void {
+  res.set('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
+  res.json(data);
+}
 
 /**
  * Translate a thrown scrape error into a response.
@@ -29,6 +52,7 @@ app.use(cors());
  */
 function sendError(res: Response, err: unknown, context: string, notFoundMessage: string): void {
   console.error(`${context}:`, err);
+  res.set('Cache-Control', 'no-store');
   if (err instanceof UpstreamError && err.status === 404) {
     res.status(404).json({ error: notFoundMessage });
     return;
@@ -51,36 +75,28 @@ app.get('/api/search', async (req: Request, res: Response): Promise<void> => {
     const raw = String(req.query.name || '').trim();
     if (!raw) { res.json([]); return; }
 
-    const tokens = raw.split(/[\s,]+/).filter(Boolean);
+    if (raw.length > MAX_SEARCH_LENGTH) { badRequest(res, 'Search text is too long'); return; }
 
-    if (tokens.length === 1) {
-      const url = `${BASE_URL}/PlayerList.php?PlayerName=${encodeURIComponent(tokens[0])}&PlayerSport=Any&SortOrder=Name`;
-      const players = parsePlayerRows(await fetchPage(url));
-      res.json(players); return;
-    }
+    const words = raw.split(/[\s,]+/).filter(Boolean);
+    const lookups = [...new Set(words.slice(0, MAX_SEARCH_WORDS).flatMap(searchVariants))];
 
-    const resultSets = await Promise.all(
-      tokens.map((t: string) => {
-        const url = `${BASE_URL}/PlayerList.php?PlayerName=${encodeURIComponent(t)}&PlayerSport=Any&SortOrder=Name`;
-        return fetchPage(url).then(parsePlayerRows);
-      })
-    );
-
-    const seen = new Set<string>();
-    const merged = [];
-    for (const set of resultSets) {
-      for (const p of set) {
-        if (!seen.has(p.id)) { seen.add(p.id); merged.push(p); }
-      }
-    }
-
-    const lowerTokens = tokens.map((t: string) => t.toLowerCase());
-    const players = merged.filter(p => {
-      const lowerName = p.name.toLowerCase();
-      return lowerTokens.every((t: string) => lowerName.includes(t));
+    const resultSets = await mapLimit(lookups, MAX_PARALLEL, async (word) => {
+      const url = `${BASE_URL}/PlayerList.php?PlayerName=${encodeURIComponent(word)}&PlayerSport=Any&SortOrder=Name`;
+      return parsePlayerRows(await fetchPage(url));
     });
 
-    res.json(players);
+    // Ratings Central's own answer to a single word is kept as it is; only
+    // results of the extra spellings have to prove that they match.
+    const direct = new Set(words.length === 1 ? resultSets[0].map(p => p.id) : []);
+    const seen = new Set<string>();
+    const players = resultSets.flat().filter(p => {
+      if (seen.has(p.id)) return false;
+      seen.add(p.id);
+      return direct.has(p.id) || words.every(word => nameContains(p.name, word));
+    });
+    if (lookups.length > 1) players.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+
+    sendData(res, players);
   } catch (err) {
     sendError(res, err, 'Search error', 'No players found');
   }
@@ -92,7 +108,7 @@ app.get('/api/player/:id', async (req: Request, res: Response): Promise<void> =>
     const url = `${BASE_URL}/PlayerInfo.php?PlayerID=${id}`;
     const html = await fetchPage(url);
     const info = parsePlayerInfo(html, id);
-    res.json(info);
+    sendData(res, info);
   } catch (err) {
     sendError(res, err, 'Player info error', 'Player not found');
   }
@@ -104,7 +120,7 @@ app.get('/api/player/:id/history', async (req: Request, res: Response): Promise<
     const url = `${BASE_URL}/PlayerHistory.php?PlayerID=${id}`;
     const html = await fetchPage(url);
     const history = parsePlayerHistory(html);
-    res.json(history);
+    sendData(res, history);
   } catch (err) {
     sendError(res, err, 'History error', 'Player not found');
   }
@@ -116,7 +132,7 @@ app.get('/api/player/:id/matches', async (req: Request, res: Response): Promise<
     const url = `${BASE_URL}/MatchList.php?PlayerID=${id}&PlayerSport=Any`;
     const html = await fetchPage(url);
     const data = parseMatches(html);
-    res.json(data);
+    sendData(res, data);
   } catch (err) {
     sendError(res, err, 'Matches error', 'Player not found');
   }
@@ -127,22 +143,24 @@ app.get('/api/events/names', async (req: Request, res: Response): Promise<void> 
     const eventIds = req.query.ids as string;
     if (!eventIds) { res.json({}); return; }
 
-    const ids = eventIds.split(',').filter(Boolean);
+    const ids = [...new Set(String(eventIds).split(',').filter(Boolean))];
+    if (!ids.every(isId)) { badRequest(res, 'Invalid ID'); return; }
+    if (ids.length > MAX_EVENT_NAMES) {
+      badRequest(res, `At most ${MAX_EVENT_NAMES} events per request`); return;
+    }
     const cache: Record<string, string> = {};
 
-    await Promise.all(
-      ids.map(async (eventId) => {
-        try {
-          const eventUrl = `${BASE_URL}/EventDetail.php?EventID=${eventId}`;
-          const eventHtml = await fetchPage(eventUrl);
-          cache[eventId] = parseEventName(eventHtml);
-        } catch {
-          cache[eventId] = `Event ${eventId}`;
-        }
-      })
-    );
+    await mapLimit(ids, MAX_PARALLEL, async (eventId) => {
+      try {
+        const eventUrl = `${BASE_URL}/EventDetail.php?EventID=${eventId}`;
+        const eventHtml = await fetchPage(eventUrl);
+        cache[eventId] = parseEventName(eventHtml);
+      } catch {
+        cache[eventId] = `Event ${eventId}`;
+      }
+    });
 
-    res.json(cache);
+    sendData(res, cache);
   } catch (err) {
     sendError(res, err, 'Event names error', 'Event not found');
   }
@@ -152,14 +170,16 @@ app.get('/api/event/:id', async (req: Request, res: Response): Promise<void> => 
   try {
     const id = String(req.params.id);
     const playerId = req.query.playerID as string;
+    if (playerId && !isId(playerId)) { badRequest(res, 'Invalid ID'); return; }
     const url = `${BASE_URL}/EventDetail.php?EventID=${id}`;
     const html = await fetchPage(url);
     const data = parseEventDetail(html, id, playerId || null);
 
     if ('error' in data) {
+      res.set('Cache-Control', 'no-store');
       res.status(404).json({ error: data.error }); return;
     }
-    res.json(data);
+    sendData(res, data);
   } catch (err) {
     sendError(res, err, 'Event detail error', 'Event not found');
   }
@@ -171,6 +191,7 @@ app.get('/api/player/:id/graph', async (req: Request, res: Response) => {
     const url = `${BASE_URL}/GraphImage.php?PlayerID=${id}`;
     const response = await fetch(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RCScraper/1.0)' },
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT),
     });
     if (!response.ok) throw new UpstreamError(response.status);
     res.set('Content-Type', 'image/jpeg');
