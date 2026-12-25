@@ -58,6 +58,8 @@ API Endpoints:
 - **`src/lib/api.js`** - Fetch wrappers for all endpoints
 - **`src/lib/i18n.js`** - EN/DE translations with localStorage persistence
 - **`src/lib/router.js`** - Hash-based client-side router
+- **`src/fonts.js`** - Self-hosted fonts (Fontsource); no requests to Google
+- **`public/`** - Icons, web app manifest and the link preview image
 
 ### Routing
 - `#/search` - Search page (default)
