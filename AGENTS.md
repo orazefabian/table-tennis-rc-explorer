@@ -100,6 +100,8 @@ API Endpoints:
 - Hash-based routing (no server-side routing needed)
 - i18n via Svelte stores with EN/DE translations
 - In-memory caching (5 min TTL) for scraped pages
+- Show dates through `formatDate` (`src/lib/format.js`), never as the raw ISO string
+- Peak and lowest rating only use settled ratings (`SETTLED_DEVIATION` in `src/lib/rating.js`)
 - Cheerio selectors target `.Bordered` tables and `.Detailed` lists from Ratings Central HTML
 - All scraping logic centralized in `api/scraper/` module
 - Many match scores are per-game points (`"8 6 -6 10"`), also winner-first: each number is the

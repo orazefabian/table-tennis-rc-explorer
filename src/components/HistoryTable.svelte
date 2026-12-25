@@ -1,6 +1,7 @@
 <script>
-  import { t } from '../lib/i18n.js';
+  import { t, lang } from '../lib/i18n.js';
   import { classifyChange } from '../lib/utils.js';
+  import { formatDate } from '../lib/format.js';
   let { history = [], compact = false, playerId = '' } = $props();
 </script>
 
@@ -17,7 +18,7 @@
         >
           <span class="event-list-main">
             <span class="event-list-name">{entry.eventName}</span>
-            <span class="event-list-meta">{entry.date} · {entry.initialRating} → {entry.finalRating}</span>
+            <span class="event-list-meta">{formatDate(entry.date, $lang)} · {entry.initialRating} → {entry.finalRating}</span>
           </span>
           <span class="event-list-change change-cell" class:positive={classifyChange(entry.change) === 'positive'} class:negative={classifyChange(entry.change) === 'negative'}>{entry.change}</span>
         </svelte:element>
@@ -39,7 +40,7 @@
       <tbody>
           {#each history as entry, i (i)}
           <tr>
-            <td class="date-cell">{entry.date}</td>
+            <td class="date-cell">{formatDate(entry.date, $lang)}</td>
             <td class="event-cell">
               {#if entry.eventId}
                 <a href="#/event/{entry.eventId}/{playerId}" class="event-link">{entry.eventName}</a>
