@@ -153,6 +153,17 @@ const translations = {
     errGeneric: 'Something went wrong',
     compareInvalid: 'This comparison link is missing a player.',
 
+    // Rankings page
+    navRankings: 'Rankings',
+    rankingsTitle: 'Rankings',
+    rankingsCountry: 'Country',
+    rankingsGender: 'Gender',
+    rankingsActivity: 'Played within',
+    rankingsMonths: (n) => `${n} months`,
+    rankingsFindName: 'Find in this ranking…',
+    rankingsEmpty: 'No players match these filters.',
+    rankingsNote: 'Only players with an uncertainty of ±100 or less are ranked. Updated several times a day.',
+
     // Chart
     chartRating: 'Rating',
     chartUpperBand: 'Rating ±1 SD (upper)',
@@ -303,6 +314,17 @@ const translations = {
     errUpstream: 'Ratings Central ist derzeit nicht erreichbar',
     errGeneric: 'Etwas ist schiefgelaufen',
     compareInvalid: 'In diesem Vergleichslink fehlt ein Spieler.',
+
+    // Rankings page
+    navRankings: 'Rangliste',
+    rankingsTitle: 'Rangliste',
+    rankingsCountry: 'Land',
+    rankingsGender: 'Geschlecht',
+    rankingsActivity: 'Gespielt in den letzten',
+    rankingsMonths: (n) => `${n} Monaten`,
+    rankingsFindName: 'In dieser Rangliste suchen…',
+    rankingsEmpty: 'Keine Spieler für diese Filter.',
+    rankingsNote: 'Gereiht werden nur Spieler mit höchstens ±100 Unsicherheit. Mehrmals täglich aktualisiert.',
 
     // Chart
     chartRating: 'Wertung',

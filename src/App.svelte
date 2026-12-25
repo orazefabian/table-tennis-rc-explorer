@@ -4,6 +4,8 @@
   import Player from './pages/Player.svelte';
   import Event from './pages/Event.svelte';
   import Compare from './pages/Compare.svelte';
+  import Rankings from './pages/Rankings.svelte';
+  import { readFilters } from './lib/rankings.js';
 
   function parseHash() {
     const hash = window.location.hash;
@@ -18,6 +20,7 @@
       const players = new URLSearchParams(queryString || '').get('players') || '';
       return { page: 'compare', opponentId: cm[1], playerIds: players.split(',').filter(Boolean) };
     }
+    if (path === '/rankings') return { page: 'rankings', filters: readFilters(queryString) };
     const query = new URLSearchParams(queryString || '').get('q') || '';
     return { page: 'search', query };
   }
@@ -47,6 +50,7 @@
       </svg>
       <span class="logo-text">{$t.appName}</span>
     </a>
+    <a href="#/rankings" class="nav-link" aria-current={current.page === 'rankings' ? 'page' : undefined}>{$t.navRankings}</a>
     <span class="tagline">{$t.tagline}</span>
     <div class="lang-spacer"></div>
     <button class="lang-toggle" onclick={toggleLang} aria-label="Switch language">
@@ -61,6 +65,8 @@
       <Event eventId={current.eventId} playerId={current.playerId} />
     {:else if current.page === 'compare'}
       <Compare opponentId={current.opponentId} playerIds={current.playerIds} />
+    {:else if current.page === 'rankings'}
+      <Rankings filters={current.filters} />
     {:else}
       <Search query={current.query} />
     {/if}
@@ -70,3 +76,34 @@
     {$t.dataFrom} <a href="https://www.ratingscentral.com" target="_blank" rel="noopener">{$t.ratingscentral}</a>
   </footer>
 </div>
+
+<style>
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .nav-link:hover,
+  .nav-link[aria-current] {
+    color: var(--text);
+  }
+
+  .nav-link[aria-current] {
+    box-shadow: inset 0 -2px var(--primary);
+  }
+
+  /* On the narrowest phones the logo stands without its name. */
+  @media (max-width: 380px) {
+    .logo-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+</style>
