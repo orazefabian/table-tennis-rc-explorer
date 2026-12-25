@@ -1,5 +1,5 @@
 <script>
-  import { t, errorText } from '../lib/i18n.js';
+  import { t, errorText, setPageTitle } from '../lib/i18n.js';
   import { getPlayerInfo, getPlayerHistory, getPlayerMatches } from '../lib/api.js';
   import { parseRating, splitRating } from '../lib/utils.js';
   import { rememberPlayer, lastQuery } from '../lib/recent.js';
@@ -21,6 +21,9 @@
   const TAB_KEYS = ['overview', 'matches', 'history', 'season', 'h2h'];
   // Unknown tab names in a shared link fall back to the overview.
   let activeTab = $derived(TAB_KEYS.includes(tab) ? tab : 'overview');
+
+  // Title follows the loaded player; never shows the previous one while loading or after an error.
+  $effect(() => setPageTitle(!loading && player ? player.name : null));
 
   let tabsNav = $state();
   // On phones the tab bar scrolls horizontally; keep the active tab visible.

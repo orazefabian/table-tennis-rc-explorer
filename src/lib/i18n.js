@@ -324,3 +324,21 @@ export function errorText(tr, e) {
     default: return tr.errGeneric;
   }
 }
+
+// Keep <html lang> in step with the UI language (screen readers, translation prompts).
+lang.subscribe(l => {
+  if (typeof document !== 'undefined') document.documentElement.lang = l;
+});
+
+const APP_TITLE = 'RC Explorer';
+
+/**
+ * Sets the browser title to "<name> – RC Explorer" (or just the app name when
+ * there is no name yet). Returns a cleanup that restores the app name, for use
+ * as the return value of an $effect.
+ */
+export function setPageTitle(name) {
+  if (typeof document === 'undefined') return;
+  document.title = name ? `${name} – ${APP_TITLE}` : APP_TITLE;
+  return () => { document.title = APP_TITLE; };
+}

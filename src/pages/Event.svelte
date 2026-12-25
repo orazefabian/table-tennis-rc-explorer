@@ -1,7 +1,7 @@
 <script>
   import { getEventDetails } from '../lib/api.js';
   import { hasInAppHistory } from '../lib/router.js';
-  import { t, errorText } from '../lib/i18n.js';
+  import { t, errorText, setPageTitle } from '../lib/i18n.js';
   import { classifyChange } from '../lib/utils.js';
   import Score from '../components/Score.svelte';
 
@@ -23,6 +23,8 @@
       .finally(() => { if (!cancelled) loading = false; });
     return () => { cancelled = true; };
   });
+
+  $effect(() => setPageTitle(!loading && event ? event.name : null));
 
   function goBack() {
     // Going back is only safe once the user has moved around inside the app;
