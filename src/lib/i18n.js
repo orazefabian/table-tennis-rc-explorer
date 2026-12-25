@@ -113,6 +113,12 @@ const translations = {
     colPtChange: 'Pt Change',
     colScore: 'Score',
     noMatchData: 'No match data available for this player.',
+    eventAllPlayers: 'All participants',
+    eventPlayerCount: (n) => `${n} participant${n !== 1 ? 's' : ''}`,
+    eventFilter: 'Filter by name…',
+    eventSortGain: 'Biggest gain',
+    eventSortLoss: 'Biggest loss',
+    eventNoPlayers: 'No participants found',
 
     // History table
     noRatingHistory: 'No rating history available',
@@ -264,6 +270,12 @@ const translations = {
     colPtChange: 'Punktänderung',
     colScore: 'Spielstand',
     noMatchData: 'Keine Spieldaten für diesen Spieler verfügbar.',
+    eventAllPlayers: 'Alle Teilnehmer',
+    eventPlayerCount: (n) => `${n} Teilnehmer`,
+    eventFilter: 'Nach Name filtern…',
+    eventSortGain: 'Größter Gewinn',
+    eventSortLoss: 'Größter Verlust',
+    eventNoPlayers: 'Keine Teilnehmer gefunden',
 
     // History table
     noRatingHistory: 'Kein Wertungsverlauf verfügbar',

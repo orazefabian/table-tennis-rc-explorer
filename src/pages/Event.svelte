@@ -3,9 +3,13 @@
   import { hasInAppHistory } from '../lib/router.js';
   import { t, errorText } from '../lib/i18n.js';
   import { classifyChange } from '../lib/utils.js';
+  import { formatDate } from '../lib/format.js';
+  import { lang } from '../lib/i18n.js';
+  import EventPlayers from '../components/EventPlayers.svelte';
   import Score from '../components/Score.svelte';
 
-  let { eventId, playerId } = $props();
+  // Without a player the page lists everyone who took part.
+  let { eventId, playerId = '' } = $props();
 
   let event = $state(null);
   let loading = $state(true);
@@ -47,10 +51,13 @@
     <div class="event-header">
       <h1 class="event-title">{event.name}</h1>
       {#if event.date}
-        <span class="event-date-badge">{event.date}</span>
+        <span class="event-date-badge">{formatDate(event.date, $lang)}</span>
       {/if}
     </div>
 
+    {#if event.players}
+      <EventPlayers {eventId} players={event.players} />
+    {:else}
     <div class="event-player-card">
       <div class="event-player-name">
         <a href="#/player/{event.player.id}" class="player-link">{event.player.name}</a>
@@ -78,6 +85,8 @@
         </div>
       </div>
     </div>
+
+    <a class="event-all-link" href="#/event/{eventId}">{$t.eventAllPlayers} →</a>
 
     {#if event.matches?.length > 0}
       <div class="event-results-card">
@@ -121,5 +130,16 @@
     {:else}
       <div class="empty">{$t.noMatchData}</div>
     {/if}
+    {/if}
   {/if}
 </div>
+
+<style>
+  .event-all-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+  }
+</style>

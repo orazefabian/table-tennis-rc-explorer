@@ -11,8 +11,8 @@
     const [path, queryString] = raw.split('?');
     const pm = path.match(/^\/player\/(\d+)(?:\/([a-z0-9]+))?$/);
     if (pm) return { page: 'player', id: pm[1], tab: pm[2] || 'overview' };
-    const em = path.match(/^\/event\/(\d+)\/(\d+)$/);
-    if (em) return { page: 'event', eventId: em[1], playerId: em[2] };
+    const em = path.match(/^\/event\/(\d+)(?:\/(\d+))?$/);
+    if (em) return { page: 'event', eventId: em[1], playerId: em[2] || '' };
     const cm = path.match(/^\/compare\/(\d+)$/);
     if (cm) {
       const players = new URLSearchParams(queryString || '').get('players') || '';
