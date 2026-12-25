@@ -225,7 +225,7 @@
           </section>
         </div>
       {:else if activeTab === 'season'}
-        <SeasonStats {matches} {history} {playerId} currentRating={player.rating} />
+        <SeasonStats {matches} {history} />
       {:else if activeTab === 'history'}
         <div class="history-tab">
           <div class="overview-card chart-section">
