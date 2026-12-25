@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28">
+  <circle cx="12" cy="12" r="9" fill="#1f4fd1"/>
+  <rect x="16" y="16" width="4" height="10" rx="2" transform="rotate(-45 18 21)" fill="#14161a"/>
+  <circle cx="23" cy="6" r="3" fill="#b43e0a"/>
+  <style>@media (prefers-color-scheme: dark) { rect { fill: #e2e5ea } circle:first-of-type { fill: #5b84f0 } }</style>
+</svg>

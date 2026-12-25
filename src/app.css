@@ -40,6 +40,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Browsers give form controls a font of their own. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 a {
   color: var(--primary);
   text-decoration: none;
