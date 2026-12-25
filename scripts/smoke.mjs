@@ -85,6 +85,8 @@ await step('player tabs', async () => {
 
   // Matches tab: opponent links (iteration 1 fix) and score orientation
   await page.click(tab(TAB.matches));
+  // The overview has match rows too; the filters exist on this tab only.
+  await page.waitForSelector('.match-controls', { timeout: 30000 });
   await page.waitForSelector('.match-row', { timeout: 30000 });
   check('matches tab is in the URL', page.url().endsWith(`/player/${PLAYER}/matches`), page.url());
   const oppLinks = await page.locator('.opponent-cell a').count();
@@ -99,13 +101,18 @@ await step('player tabs', async () => {
   });
   check('losses show player-perspective scores', badLoss.length === 0, `${badLoss.length} losses still winner-first: ${badLoss.slice(0,3)}`);
 
-  // Season tab: strength split (iteration 3) and set counts
+  // Season tab: tiles, and a rating change that matches the ratings next to it
   await page.click(tab(TAB.season));
-  await page.waitForSelector('.record-card', { timeout: 30000 });
-  const splitCount = await page.locator('.strength-split .split-item').count();
+  await page.waitForSelector('.season-tiles', { timeout: 30000 });
+  const splitCount = await page.locator('[data-tile="stronger"], [data-tile="weaker"]').count();
   check('opponent-strength split renders', splitCount === 2, `${splitCount} items`);
-  const setsText = await page.locator('.season-summary .summary-item').first().textContent();
-  check('season sets render', /\d+:\d+/.test(setsText || ''), setsText || '');
+  const setsText = await page.locator('[data-tile="sets"] .kpi-value').textContent();
+  check('season sets render', /^\d+:\d+$/.test(setsText || ''), setsText || '');
+  const changeText = (await page.locator('[data-tile="rating"] .kpi-value').textContent()) || '';
+  const spanText = (await page.locator('[data-tile="rating"] .kpi-sub').first().textContent()) || '';
+  const [from, to] = spanText.split('→').map(Number);
+  check('season rating change equals end minus start',
+    Number(changeText.replace('−', '-').replace('±', '')) === to - from, `${changeText} (${spanText})`);
 });
 
 // --- Event page ---

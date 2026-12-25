@@ -1,11 +1,11 @@
 <script>
   import { t, lang } from '../lib/i18n.js';
   import { getEventNames } from '../lib/api.js';
-  import { parseSets, parseDate, parseRating } from '../lib/utils.js';
-  import { SvelteSet } from 'svelte/reactivity';
-  import { SvelteMap } from 'svelte/reactivity';
+  import { formatDate } from '../lib/format.js';
+  import { previousSeason, seasonHistory, seasonRange, seasonsOf, summarizeSeason, tally, winRate } from '../lib/season.js';
+  import RatingChart from './RatingChart.svelte';
 
-  let { matches = [], history = [], playerId, currentRating: playerCurrentRating } = $props();
+  let { matches = [], history = [] } = $props();
 
   let eventNames = $state({});
 
@@ -50,257 +50,116 @@
     return parenMatch ? parenMatch[1].trim() : eventName;
   }
 
-  function getSeasonLabel(startYear) {
-    return `${startYear}/${startYear + 1}`;
-  }
-
-  function getSeasonRange(seasonLabel) {
-    const [startYear] = seasonLabel.split('/').map(Number);
-    const start = new Date(startYear, 8, 1);
-    const end = new Date(startYear + 1, 7, 31);
-    return { start, end };
-  }
-
-  let parsedMatches = $derived.by(() => {
-    eventNames;
-    return matches.map(m => ({ ...m, _date: parseDate(m.date), _eventName: getEventName(m.eventId) })).filter(m => m._date);
-  });
-
-  let availableSeasons = $derived.by(() => {
-    const seasons = new SvelteSet();
-    for (const m of parsedMatches) {
-      const y = m._date.getFullYear();
-      const month = m._date.getMonth();
-      const startYear = month >= 8 ? y : y - 1;
-      seasons.add(getSeasonLabel(startYear));
-    }
-    return [...seasons].sort((a, b) => b.localeCompare(a));
-  });
-
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth();
-  const currentSeasonStart = currentMonth >= 8 ? currentYear : currentYear - 1;
+  let availableSeasons = $derived(seasonsOf(matches));
 
   // Tracks the user's explicit dropdown choice; null means "use the most recent".
   let userSelectedSeason = $state(null);
 
-  // Always resolves to a valid season: respects user choice if still available,
-  // otherwise falls back to the most recent available season.
+  // Respects the user's choice if this player has it, otherwise falls back to
+  // the most recent season.
   let selectedSeason = $derived(
-    userSelectedSeason && availableSeasons.includes(userSelectedSeason)
-      ? userSelectedSeason
-      : (availableSeasons[0] ?? getSeasonLabel(currentSeasonStart))
+    userSelectedSeason && availableSeasons.includes(userSelectedSeason) ? userSelectedSeason : availableSeasons[0]
   );
 
-  let seasonMatches = $derived.by(() => {
-    const { start, end } = getSeasonRange(selectedSeason);
-    return parsedMatches.filter(m => m._date >= start && m._date <= end);
-  });
+  let season = $derived(selectedSeason ? summarizeSeason(matches, history, selectedSeason) : null);
+  let previous = $derived(selectedSeason ? summarizeSeason(matches, history, previousSeason(selectedSeason)) : null);
+  let chartHistory = $derived(selectedSeason ? seasonHistory(history, selectedSeason) : []);
+  let range = $derived(selectedSeason ? seasonRange(selectedSeason) : null);
 
-  let seasonDateRange = $derived.by(() => {
-    const { start, end } = getSeasonRange(selectedSeason);
-    const locale = $lang === 'en' ? 'en-US' : 'de-DE';
-    const formatDate = (d) => d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
-    return `${formatDate(start)} - ${formatDate(end)}`;
-  });
-
-  let prefixGroups = $derived.by(() => {
-    const groups = new SvelteMap();
-    for (const m of seasonMatches) {
-      const prefix = getEventPrefix(m._eventName);
-      if (!groups.has(prefix)) {
-        groups.set(prefix, {
-          name: prefix,
-          matches: [],
-          wins: 0,
-          losses: 0,
-          setsWon: 0,
-          setsLost: 0,
-          totalPointChange: 0,
-        });
-      }
-      const g = groups.get(prefix);
-      g.matches.push(m);
-      if (m.result === 'W') g.wins++;
-      else g.losses++;
-
-      const sets = parseSets(m.score, m.result);
-      if (sets) {
-        g.setsWon += sets.setsWon;
-        g.setsLost += sets.setsLost;
-      }
-
-      const pc = m.pointChange || '';
-      const pcNormalized = pc.replace('−', '-').replace('–', '-').replace('—', '-');
-      const pcMatch = pcNormalized.match(/([+-]?\d+)/);
-      if (pcMatch) {
-        g.totalPointChange += parseInt(pcMatch[1], 10);
-      }
+  // One group per competition, the most recently played first.
+  let competitions = $derived.by(() => {
+    if (!season) return [];
+    const groups = {};
+    for (const m of season.matches) {
+      const name = getEventPrefix(getEventName(m.eventId));
+      (groups[name] ??= []).push(m);
     }
-    return [...groups.values()].sort((a, b) => {
-      const aDate = a.matches[0]?._date?.getTime() || 0;
-      const bDate = b.matches[0]?._date?.getTime() || 0;
-      return bDate - aDate;
-    });
+    return Object.entries(groups).map(([name, list]) => ({ name, ...tally(list) }));
   });
 
-  // Split the season's record by opponent strength. Ratings Central has no
-  // venue or fixture data, so home/away cannot be derived; comparing each
-  // opponent's rating against the player's rating at that same match is the
-  // closest meaningful split the data supports.
-  let strengthSplit = $derived.by(() => {
-    const split = {
-      stronger: { wins: 0, losses: 0 },
-      weaker: { wins: 0, losses: 0 },
-    };
-    for (const m of seasonMatches) {
-      const own = parseRating(m.rating);
-      const opp = parseRating(m.opponentRating);
-      if (!own || !opp) continue;
-      const bucket = opp > own ? split.stronger : split.weaker;
-      if (m.result === 'W') bucket.wins++;
-      else if (m.result === 'L') bucket.losses++;
+  const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
+  const tone = (n) => (n > 0 ? 'positive' : n < 0 ? 'negative' : '');
+  const percent = (part) => (winRate(part) === null ? '–' : `${winRate(part)} %`);
+  const record = (part) => $t.kpiRecord(part.wins, part.losses);
+
+  // Each tile shows the season's value and, if there was one, last season's.
+  let tiles = $derived.by(() => {
+    if (!season) return [];
+    const before = (value) => (previous && value !== null ? $t.seasonPrevious(value) : '');
+    const list = [
+      { key: 'record', label: $t.kpiWinRate, value: percent(season), sub: record(season), prev: before(previous && percent(previous)) },
+    ];
+    if (season.rating) {
+      const { start, end, change } = season.rating;
+      list.push({
+        key: 'rating',
+        label: $t.seasonRatingChange,
+        value: signed(change),
+        tone: tone(change),
+        sub: `${start} → ${end}`,
+        prev: before(previous?.rating ? signed(previous.rating.change) : null),
+      });
+    } else if (season.points !== null) {
+      list.push({ key: 'points', label: $t.seasonMatchPoints, value: signed(season.points), tone: tone(season.points) });
     }
-    return split;
-  });
-
-  let hasStrengthSplit = $derived(
-    strengthSplit.stronger.wins + strengthSplit.stronger.losses +
-    strengthSplit.weaker.wins + strengthSplit.weaker.losses > 0
-  );
-
-  let totalWins = $derived(seasonMatches.filter(m => m.result === 'W').length);
-  let totalLosses = $derived(seasonMatches.filter(m => m.result === 'L').length);
-  let totalSetsWon = $derived.by(() => {
-    let sum = 0;
-    for (const m of seasonMatches) {
-      const sets = parseSets(m.score, m.result);
-      if (sets) sum += sets.setsWon;
+    if (season.setsWon + season.setsLost > 0) {
+      list.push({
+        key: 'sets',
+        label: $t.seasonSets,
+        value: `${season.setsWon}:${season.setsLost}`,
+        sub: percent({ wins: season.setsWon, losses: season.setsLost }),
+        prev: before(previous && previous.setsWon + previous.setsLost > 0 ? `${previous.setsWon}:${previous.setsLost}` : null),
+      });
     }
-    return sum;
-  });
-  let totalSetsLost = $derived.by(() => {
-    let sum = 0;
-    for (const m of seasonMatches) {
-      const sets = parseSets(m.score, m.result);
-      if (sets) sum += sets.setsLost;
+    for (const [key, label] of [['stronger', $t.seasonVsStronger], ['weaker', $t.seasonVsWeaker]]) {
+      const part = season[key];
+      list.push({ key, label, value: percent(part), sub: record(part), prev: before(previous && percent(previous[key])) });
     }
-    return sum;
+    return list;
   });
-  let totalPointChange = $derived.by(() => {
-    let total = 0;
-    let hasChanges = false;
-    for (const m of seasonMatches) {
-      const pc = m.pointChange || '';
-      if (!pc) continue;
-      hasChanges = true;
-      const normalized = pc.replace('−', '-').replace('–', '-').replace('—', '-');
-      const match = normalized.match(/([+-]?\d+)/);
-      if (match) {
-        total += parseInt(match[1], 10);
-      }
-    }
-    if (!hasChanges) return null;
-    return total >= 0 ? `+${total}` : `${total}`;
-  });
-
-  // The rating the player carried into their first match of the season.
-  // Each match row reports the rating the player held at that event, so the
-  // earliest one is the season's starting point. Anchoring to the player's
-  // *current* rating instead would be wrong for every past season.
-  let startRating = $derived.by(() => {
-    if (seasonMatches.length === 0) return null;
-    const earliest = seasonMatches.reduce((a, b) => (a._date <= b._date ? a : b));
-    const rating = parseRating(earliest.rating);
-    return rating || null;
-  });
-
-  // For the season in progress the player's live rating is the most accurate
-  // endpoint; for completed seasons it is derived from the season's own points.
-  let endRating = $derived.by(() => {
-    if (startRating === null) return null;
-    if (selectedSeason === getSeasonLabel(currentSeasonStart) && playerCurrentRating) {
-      const live = parseRating(playerCurrentRating);
-      if (live) return Math.round(live);
-    }
-    if (totalPointChange === null) return null;
-    const pcMatch = totalPointChange.match(/([+-]?\d+)/);
-    if (!pcMatch) return null;
-    return Math.round(startRating + parseInt(pcMatch[1], 10));
-  });
-
 </script>
 
 <div class="season-stats">
-  {#if availableSeasons.length > 0}
+  {#if season}
     <div class="season-header">
-      <h3>{$t.seasonTitle}</h3>
-      <select value={selectedSeason} onchange={(e) => userSelectedSeason = e.currentTarget.value}>
-        {#each availableSeasons as season (season)}
-          <option value={season}>{season}</option>
+      <div>
+        <h2>{$t.seasonTitle}</h2>
+        <p class="season-caption">
+          {formatDate(range.start, $lang)} – {formatDate(range.end, $lang)}{#if competitions.length === 1}&#32;· {competitions[0].name}{/if}
+        </p>
+      </div>
+      <select value={selectedSeason} aria-label={$t.seasonSelect} onchange={(e) => userSelectedSeason = e.currentTarget.value}>
+        {#each availableSeasons as label (label)}
+          <option value={label}>{label}</option>
         {/each}
       </select>
     </div>
 
-    {#if seasonMatches.length > 0}
-      <div class="record-card">
-        <div class="record-wins">{totalWins}<span class="record-tag">{$t.wonShort}</span></div>
-        <div class="record-divider" aria-hidden="true">:</div>
-        <div class="record-losses"><span class="record-tag">{$t.lostShort}</span>{totalLosses}</div>
-      </div>
-
-      <div class="season-summary">
-        {#if totalSetsWon + totalSetsLost > 0}
-          <div class="summary-item">
-            <span class="label">{$t.seasonSets}</span>
-            <span class="value">{totalSetsWon}:{totalSetsLost}</span>
-          </div>
-        {/if}
-        {#if totalPointChange !== null}
-          <div class="summary-item">
-            <span class="label">{$t.seasonPoints}</span>
-            <span class="value" class:positive={totalPointChange.startsWith('+')} class:negative={totalPointChange.startsWith('-')}>{totalPointChange}</span>
-            {#if startRating !== null && endRating !== null}
-              <span class="rating-range">({Math.round(startRating)} → {endRating})</span>
-            {/if}
-          </div>
-        {/if}
-        {#if seasonDateRange}
-          <div class="summary-item date-range">
-            <span class="label">{$t.seasonFrom} / {$t.seasonTo}</span>
-            <span class="value">{seasonDateRange}</span>
-          </div>
-        {/if}
-      </div>
-
-      {#if hasStrengthSplit}
-        <div class="strength-split" title={$t.seasonStrengthNote}>
-          <div class="split-item">
-            <span class="label">{$t.seasonVsStronger}</span>
-            <span class="value">
-              <span class="positive">{strengthSplit.stronger.wins} {$t.wonShort}</span>
-              <span class="split-sep">·</span>
-              <span class="negative">{strengthSplit.stronger.losses} {$t.lostShort}</span>
-            </span>
-          </div>
-          <div class="split-item">
-            <span class="label">{$t.seasonVsWeaker}</span>
-            <span class="value">
-              <span class="positive">{strengthSplit.weaker.wins} {$t.wonShort}</span>
-              <span class="split-sep">·</span>
-              <span class="negative">{strengthSplit.weaker.losses} {$t.lostShort}</span>
-            </span>
-          </div>
+    <section class="season-tiles" aria-label={$t.seasonTitle}>
+      {#each tiles as tile (tile.key)}
+        <div class="kpi" data-tile={tile.key}>
+          <span class="kpi-label">{tile.label}</span>
+          <span class="kpi-value" class:positive={tile.tone === 'positive'} class:negative={tile.tone === 'negative'}>{tile.value}</span>
+          {#if tile.sub}<span class="kpi-sub">{tile.sub}</span>{/if}
+          {#if tile.prev}<span class="kpi-sub season-prev">{tile.prev}</span>{/if}
         </div>
-      {/if}
+      {/each}
+    </section>
+    <p class="season-note">{$t.seasonStrengthNote}</p>
 
+    {#if chartHistory.length > 1}
+      <section class="overview-card season-chart">
+        <h2>{$t.cardRatingHistory}</h2>
+        <RatingChart history={chartHistory} />
+      </section>
+    {/if}
+
+    {#if competitions.length > 1}
+      <h2 class="season-subtitle">{$t.seasonCompetitions}</h2>
       <div class="tournament-cards">
-        {#each prefixGroups as group (group.name)}
+        {#each competitions as group (group.name)}
           <div class="tournament-card">
-            <div class="card-header">
-              <h4 class="event-name">{group.name}</h4>
-            </div>
+            <h3 class="event-name">{group.name}</h3>
             <div class="card-stats">
               <div class="stat">
                 <span class="stat-label">{$t.seasonRecord}</span>
@@ -312,18 +171,16 @@
                   <span class="stat-value">{group.setsWon}:{group.setsLost}</span>
                 </div>
               {/if}
-              {#if group.totalPointChange !== 0}
+              {#if group.points !== null}
                 <div class="stat">
-                  <span class="stat-label">{$t.seasonPoints}</span>
-                  <span class="stat-value" class:positive={group.totalPointChange > 0} class:negative={group.totalPointChange < 0}>{group.totalPointChange > 0 ? '+' : ''}{group.totalPointChange}</span>
+                  <span class="stat-label">{$t.seasonMatchPoints}</span>
+                  <span class="stat-value {tone(group.points)}">{signed(group.points)}</span>
                 </div>
               {/if}
             </div>
           </div>
         {/each}
       </div>
-    {:else}
-      <div class="empty">{$t.seasonNoMatches}</div>
     {/if}
   {:else}
     <div class="empty">{$t.seasonNoMatches}</div>
@@ -331,227 +188,107 @@
 </div>
 
 <style>
-  .season-stats {
-    padding: 1rem 0;
-  }
-
   .season-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1rem;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
   }
 
-  .season-header h3 {
-    margin: 0;
+  .season-header h2,
+  .season-chart h2,
+  .season-subtitle {
     font-size: 1.1rem;
-    color: var(--text);
+    font-weight: 600;
+  }
+
+  .season-caption,
+  .season-note {
+    font-size: 0.85rem;
+    color: var(--text-muted);
   }
 
   .season-header select {
+    min-height: 2.5rem;
     padding: 0.4rem 0.8rem;
     border: 1px solid var(--border);
-    border-radius: 4px;
+    border-radius: var(--radius);
     background: var(--surface);
+    color: var(--text);
+    font: inherit;
     font-size: 0.95rem;
     cursor: pointer;
   }
 
-  .record-tag {
-    font-size: 0.9rem;
-    font-weight: 600;
-    margin: 0 0.35rem;
-    opacity: 0.8;
+  .season-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 0.75rem;
   }
 
-  .record-card {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 1.5rem;
-    background: var(--surface-2);
-    border-radius: 12px;
-    margin-bottom: 1rem;
+  .season-prev {
+    margin-top: 0.4rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid var(--border);
   }
 
-  .record-wins {
-    font-size: 3rem;
-    font-weight: 700;
-    color: var(--win);
-    line-height: 1;
-  }
-
-  .record-divider {
-    font-size: 2rem;
-    font-weight: 600;
-    color: var(--text-muted);
-  }
-
-  .record-losses {
-    font-size: 3rem;
-    font-weight: 700;
-    color: var(--loss);
-    line-height: 1;
-  }
-
-  .season-summary {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    padding: 1rem;
-    background: var(--surface-2);
-    border-radius: 8px;
-    margin-bottom: 1rem;
-  }
-
-  .summary-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .summary-item .label {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    text-transform: uppercase;
-  }
-
-  .summary-item .value {
-    font-size: 1.1rem;
-    font-weight: 600;
-  }
-
-  .summary-item .value.positive {
-    color: var(--win);
-  }
-
-  .summary-item .value.negative {
-    color: var(--loss);
-  }
-
-  .summary-item .rating-range {
+  .season-note {
+    margin: 0.6rem 0 1.25rem;
     font-size: 0.8rem;
-    color: var(--text-muted);
-    margin-left: 0.25rem;
   }
 
-  .date-range {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-  }
-
-  .strength-split {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2rem;
-    padding: 1rem;
-    background: var(--surface-2);
-    border-radius: 8px;
+  .season-chart h2 {
     margin-bottom: 1rem;
   }
 
-  .strength-split .split-item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .strength-split .label {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    text-transform: uppercase;
-  }
-
-  .strength-split .value {
-    font-size: 1.1rem;
-    font-weight: 600;
-  }
-
-  .strength-split .positive {
-    color: var(--win);
-  }
-
-  .strength-split .negative {
-    color: var(--loss);
-  }
-
-  .strength-split .split-sep {
-    color: var(--text-muted);
-    margin: 0 0.15rem;
+  .season-subtitle {
+    margin: 1.5rem 0 0.75rem;
   }
 
   .tournament-cards {
     display: grid;
-    gap: 1rem;
+    gap: 0.75rem;
   }
 
   .tournament-card {
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 1rem;
     background: var(--surface);
-    transition: box-shadow 0.2s ease;
-  }
-
-  .tournament-card:hover {
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  }
-
-  .card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-    flex-wrap: wrap;
   }
 
   .event-name {
-    margin: 0;
+    margin-bottom: 0.6rem;
     font-size: 1rem;
     font-weight: 600;
-    color: var(--text);
   }
 
   .card-stats {
     display: flex;
     flex-wrap: wrap;
-    gap: 1rem;
+    gap: 0.5rem 1.5rem;
   }
 
   .stat {
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
   }
 
   .stat-label {
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     color: var(--text-muted);
-    text-transform: uppercase;
   }
 
   .stat-value {
     font-weight: 500;
-    color: var(--text);
   }
 
-  .stat-value.positive {
-    color: var(--win);
+  @media (max-width: 640px) {
+    .season-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
   }
-
-  .stat-value.negative {
-    color: var(--loss);
-  }
-
-  .empty {
-    padding: 2rem;
-    text-align: center;
-    color: var(--text-muted);
-  }
-
-
 </style>
