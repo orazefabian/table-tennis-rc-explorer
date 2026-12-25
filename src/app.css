@@ -1283,31 +1283,6 @@ button.sortable:focus-visible {
 }
 
 /* ─── Comparison page ───────────────────────────────────────────── */
-.compare-header {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  margin-bottom: 1.5rem;
-}
-
-.compare-vs {
-  width: 100%;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-}
-
-.compare-header h1 a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.compare-header h1 a:hover {
-  text-decoration: underline;
-}
-
 .compare-section {
   margin-bottom: 2rem;
 }

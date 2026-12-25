@@ -203,8 +203,11 @@ await step('comparison page', async () => {
   check('comparison record matches the H2H row', wins === h2hWins && losses === h2hLosses,
     `H2H ${h2hWins}-${h2hLosses}, comparison ${wins}-${losses}`);
   check('base player cannot be removed', (await base.locator('.remove-btn').count()) === 0);
-  const listed = await page.locator('.compare-matches').first().locator('tbody tr').count();
+  const listed = await page.locator('.compare-matches').first().locator('.match-row').count();
   check('match list shows every match', listed === wins + losses, `${listed} rows`);
+
+  await page.waitForSelector('.compare-chart canvas', { timeout: 30000 });
+  check('both players are shown side by side', (await page.locator('.compare-side .big-rating').count()) === 2);
 
   // Add another player through the search box, then remove them again.
   await page.fill('.compare-add .player-picker input', 'Oraze');

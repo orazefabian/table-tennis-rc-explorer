@@ -53,7 +53,7 @@ API Endpoints:
 - **`src/pages/Search.svelte`** - Player search page
 - **`src/pages/Player.svelte`** - Player profile with tabs (Overview, History, Matches, H2H)
 - **`src/pages/Event.svelte`** - Event detail page
-- **`src/pages/Compare.svelte`** - Head-to-head comparison: several players' records and matches against one opponent
+- **`src/pages/Compare.svelte`** - Player comparison: two players side by side (ratings, curves, common opponents), plus several players' records against the opponent
 - **`src/components/`** - Reusable UI (RatingChart, HistoryTable, MatchTable, HeadToHead, PlayerPicker)
 - **`src/lib/api.js`** - Fetch wrappers for all endpoints
 - **`src/lib/i18n.js`** - EN/DE translations with localStorage persistence

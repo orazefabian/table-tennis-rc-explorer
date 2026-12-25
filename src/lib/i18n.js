@@ -138,6 +138,9 @@ const translations = {
     colWinPct: 'Win %',
 
     // Comparison page
+    compareHeading: 'Player comparison',
+    commonOpponents: 'Common opponents',
+    noCommonOpponents: 'These two have not met any of the same opponents.',
     compareTitle: 'Head-to-head vs.',
     searchOpponent: 'Search any player to compare against…',
     h2hHint: 'Click an opponent to see every match against them and compare with other players.',
@@ -289,6 +292,9 @@ const translations = {
     colWinPct: 'Siegquote',
 
     // Comparison page
+    compareHeading: 'Spielervergleich',
+    commonOpponents: 'Gemeinsame Gegner',
+    noCommonOpponents: 'Die beiden haben keine gemeinsamen Gegner.',
     compareTitle: 'Direkte Duelle gegen',
     searchOpponent: 'Beliebigen Spieler zum Vergleich suchen…',
     h2hHint: 'Klicke auf einen Gegner, um alle Spiele gegen ihn zu sehen und mit anderen Spielern zu vergleichen.',
