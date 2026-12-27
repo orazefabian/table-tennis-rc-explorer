@@ -1,6 +1,7 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import fetch from 'node-fetch';
+import { registerRankings } from '../backend/rankings.js';
 
 import {
   MAX_EVENT_NAMES,
@@ -12,7 +13,7 @@ import {
   isId,
   mapLimit,
   requireId
-} from './limits.js';
+} from '../backend/limits.js';
 import { nameContains, searchVariants } from '../src/lib/names.js';
 import {
   fetchPage,
@@ -27,7 +28,7 @@ import {
   initRedis,
   UPSTREAM_TIMEOUT,
   UpstreamError
-} from './scraper/index.js';
+} from '../backend/scraper/index.js';
 
 const app = express();
 
@@ -202,5 +203,7 @@ app.get('/api/player/:id/graph', async (req: Request, res: Response) => {
     sendError(res, err, 'Graph error', 'Rating graph not found');
   }
 });
+
+registerRankings(app, sendError);
 
 export default app;

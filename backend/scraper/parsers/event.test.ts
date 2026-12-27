@@ -1,4 +1,4 @@
-// Run with: npx tsx --test api/scraper/parsers/event.test.ts
+// Run with: npx tsx --test backend/scraper/parsers/event.test.ts
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseEventDetail } from './event.js';

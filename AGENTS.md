@@ -20,7 +20,7 @@ All data is scraped from [Ratings Central](https://www.ratingscentral.com) using
 - **Edge and browser**: successful API responses carry `s-maxage=300`; `src/lib/api.js` keeps
   responses in memory for 5 minutes, never errors
 
-### API limits (`api/limits.ts`)
+### API limits (`backend/limits.ts`)
 - IDs must be numeric (400 otherwise, no upstream request)
 - `/api/events/names`: at most 40 IDs per request; `getEventNames` splits longer lists
 - `/api/search`: at most 100 characters; the first 4 words are looked up, the rest only filter
@@ -32,11 +32,13 @@ All data is scraped from [Ratings Central](https://www.ratingscentral.com) using
 ### Backend (Express + Cheerio)
 - **`server.js`** - Local development server (port 3001)
 - **`api/index.js`** - Express app exported for Vercel serverless
-- **`api/scraper/`** - Shared scraping logic (cache, fetcher, parsers)
+- **`backend/`** - Everything the API uses: `limits.ts` and `scraper/` (cache, fetcher, parsers).
+  Never add helpers or tests to `api/`: Vercel turns every file there into a serverless function,
+  and more than 12 make the deployment fail
 
 #### Scraping Module Structure
 ```
-api/scraper/
+backend/scraper/
 ├── index.js       # Main exports + BASE_URL
 ├── cache.js       # Caching (in-memory or Redis)
 ├── fetcher.js     # HTTP fetching
@@ -57,6 +59,7 @@ API Endpoints:
 | `GET /api/player/:id/matches` | Match results + head-to-head summary |
 | `GET /api/event/:id?playerID=` | Event details (optional player filter) |
 | `GET /api/player/:id/graph` | Rating graph image proxy |
+| `GET /api/rankings?country=&gender=&months=` | Active players of a country by rating (`backend/rankings.ts`, cached 6 hours) |
 
 ### Frontend (Svelte 5 + Vite)
 - **`src/App.svelte`** - Root layout, hash-based routing, language toggle
@@ -79,6 +82,8 @@ API Endpoints:
 - `#/compare/:opponentId?players=<baseId>,<id>,…` - Comparison against one opponent; the first
   player is the pinned base. Adding/removing players rewrites the URL with `replaceState`
   (no `hashchange`), so `Compare.svelte` keeps the list locally and resyncs on route changes
+- `#/rankings?country=AUT&gender=F&months=24` - Ranking of a country's active players. The filters
+  are kept in the URL; `gender` and `months` (12 or 24) are optional
 
 ## Tech Stack
 | Layer | Technology |
@@ -116,7 +121,7 @@ API Endpoints:
 - Show dates through `formatDate` (`src/lib/format.js`), never as the raw ISO string
 - Peak and lowest rating only use settled ratings (`SETTLED_DEVIATION` in `src/lib/rating.js`)
 - Cheerio selectors target `.Bordered` tables and `.Detailed` lists from Ratings Central HTML
-- All scraping logic centralized in `api/scraper/` module
+- All scraping logic centralized in `backend/scraper/` module
 - Many match scores are per-game points (`"8 6 -6 10"`), also winner-first: each number is the
   loser's points in a game, negative for a game the match winner lost. `parseGames` turns them
   into per-game scores from the viewed player's side, and `parseSets` falls back to it
@@ -126,6 +131,6 @@ API Endpoints:
   from the winner's side; use `parseSets`/`formatScore` in `src/lib/utils.js`
   to get the viewed player's perspective
 - Opponent links in match and event tables are in-page anchors (`#P<id>`), not
-  `PlayerID=` query parameters; use `extractPlayerId` in `api/scraper/parsers/util.ts`
+  `PlayerID=` query parameters; use `extractPlayerId` in `backend/scraper/parsers/util.ts`
 - Ratings Central exposes no venue, host, or fixture data, so home/away splits
   are not derivable from this source
