@@ -1,94 +1,39 @@
-# RC Explorer
+<p align="center">
+  <a href="https://rc-explorer.fabseit.net">
+    <img src=".github/readme/hero.webp" alt="RC Explorer: a player profile on desktop and a player comparison on a phone">
+  </a>
+</p>
 
-A fast, clean player lookup tool for [Ratings Central](https://www.ratingscentral.com) — the international table tennis rating system.
+<h3 align="center">128,000+ table tennis players. One search box.</h3>
 
-Search any of the 128,000+ rated players, explore their full rating history, match results, head-to-head records, and event breakdowns. Available in English and German.
+<p align="center">
+  RC Explorer turns <a href="https://www.ratingscentral.com">Ratings Central</a> into something you want to look at.
+</p>
 
-## Features
+<p align="center">
+  <a href="https://rc-explorer.fabseit.net"><img src="https://img.shields.io/badge/Try_it_live-1f4fd1?style=for-the-badge" alt="Try it live"></a>
+  <img src="https://img.shields.io/badge/Svelte_5-ff3e00?style=for-the-badge&logo=svelte&logoColor=white" alt="Svelte 5">
+  <img src="https://img.shields.io/badge/English_%26_Deutsch-14161a?style=for-the-badge" alt="English and German">
+</p>
 
-- **Player search** — find players by name with multi-token support (e.g. "Fabian Oraze" or "Oraze, Fabian")
-- **Player profile** — current rating, country, club, and stats overview
-- **Rating history** — full event-by-event rating progression with an interactive chart
-- **Match results** — filterable match list with win/loss highlighting and opponent links
-- **Head-to-head records** — sortable table of all opponents faced
-- **Event detail** — drill into any event to see the player's result card and all individual matches
-- **EN / DE language toggle** — persists across sessions via localStorage
+## 🏓 What you can do
 
-## Tech Stack
+- 📈 **See your whole career** as one curve, from your first event to last weekend
+- ⚔️ **Size up your next opponent:** ratings, form and common opponents, even if you never met
+- 🏆 **Open any event** and see who gained the most
+- 📅 **Compare seasons:** win rate, sets, and how you do against stronger players
 
-| Layer | Technology |
-|---|---|
-| Frontend | Svelte 5 (runes), Vite |
-| Charts | Chart.js |
-| Backend | Express, Cheerio, node-fetch |
-| Deployment | Vercel (static frontend + serverless API) |
-| CI/CD | GitHub Actions |
-
-## Project Structure
-
-```
-rc-scraper-site/
-├── api/
-│   └── index.js          # Express app exported for Vercel serverless
-├── src/
-│   ├── App.svelte         # Root layout, routing, language toggle
-│   ├── app.css            # Global styles
-│   ├── lib/
-│   │   ├── api.js         # Fetch wrappers for all API endpoints
-│   │   ├── i18n.js        # EN/DE translations + lang store
-│   │   └── router.js      # Hash-based client-side router
-│   ├── pages/
-│   │   ├── Search.svelte  # Player search page
-│   │   ├── Player.svelte  # Player profile page
-│   │   └── Event.svelte   # Event detail page
-│   └── components/
-│       ├── RatingChart.svelte  # Chart.js rating history chart
-│       ├── HistoryTable.svelte # Rating history table
-│       ├── MatchTable.svelte   # Match results table with filters
-│       └── HeadToHead.svelte   # Head-to-head records table
-├── server.js              # Express server for local development
-├── vercel.json            # Vercel routing + GitHub auto-deploy disabled
-└── eslint.config.js       # ESLint (flat config, JS + Svelte)
-```
-
-## Local Development
+## 🚀 Run it yourself
 
 ```bash
-# Install dependencies
 npm install
-
-# Start the Vite dev server (frontend)
-npm run dev
-
-# In a separate terminal, start the API server
-npm run server
+npm run dev:all
 ```
 
-The frontend runs on `http://localhost:5173` and proxies `/api/*` requests to the Express server on port `3001` via the Vite dev proxy.
+Then open [localhost:5173](http://localhost:5173).
 
-## Available Scripts
+---
 
-| Script | Description |
-|---|---|
-| `npm run dev` | Start Vite dev server |
-| `npm run build` | Build frontend to `dist/` |
-| `npm run server` | Start Express API server |
-| `npm run lint` | Run ESLint |
-| `npm run smoke` | Browser smoke test (needs `dev:all` running) |
-| `npm run preview` | Preview production build locally |
-
-## CI / CD
-
-Two GitHub Actions workflows handle quality checks and deployment:
-
-**`ci.yml`** — runs on every push and pull request to `main`:
-1. Install dependencies
-2. Lint (`eslint`)
-3. Build (`vite build`)
-
-**`deploy.yml`** — runs only when a `v*` tag is pushed (e.g. `v1.2.0`):
-1. Install, lint, and build (same checks as CI)
-2. Deploy to Vercel production via the Vercel CLI
-
-Vercel's built-in GitHub integration is disabled (`vercel.json`) so all deploys go through the tagged workflow exclusively.
-
+<p align="center">
+  <sub>All data comes from <a href="https://www.ratingscentral.com">Ratings Central</a>. Working on the code? Start with <a href="AGENTS.md">AGENTS.md</a>.</sub>
+</p>
