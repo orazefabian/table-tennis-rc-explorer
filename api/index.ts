@@ -1,7 +1,7 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
 import fetch from 'node-fetch';
-import { registerRankings } from './rankings.js';
+import { registerRankings } from '../backend/rankings.js';
 
 import {
   MAX_EVENT_NAMES,

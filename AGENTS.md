@@ -59,7 +59,7 @@ API Endpoints:
 | `GET /api/player/:id/matches` | Match results + head-to-head summary |
 | `GET /api/event/:id?playerID=` | Event details (optional player filter) |
 | `GET /api/player/:id/graph` | Rating graph image proxy |
-| `GET /api/rankings?country=&gender=&months=` | Active players of a country by rating (`api/rankings.ts`, cached 6 hours) |
+| `GET /api/rankings?country=&gender=&months=` | Active players of a country by rating (`backend/rankings.ts`, cached 6 hours) |
 
 ### Frontend (Svelte 5 + Vite)
 - **`src/App.svelte`** - Root layout, hash-based routing, language toggle
