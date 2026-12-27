@@ -1,3 +1,5 @@
+import { sameWord } from './names.js';
+
 /**
  * Extract a numeric rating from strings like "1523.45 ±12.3".
  * Returns 0 if input is falsy or no number is found.
@@ -19,12 +21,11 @@ export function parseRating(s) {
  */
 export function parseScore(scoreStr) {
   if (!scoreStr) return null;
-  const normalized = scoreStr.replace(/[–—]/g, '-');
-  const parts = normalized.split('-').filter(p => p.trim());
-  if (parts.length !== 2) return null;
-  const setsWon = parseInt(parts[0], 10);
-  const setsLost = parseInt(parts[1], 10);
-  if (isNaN(setsWon) || isNaN(setsLost)) return null;
+  // Only a complete "3-1" counts; "8 6 -6 10" (per-game points) must not match.
+  const m = scoreStr.replace(/[−–—]/g, '-').match(/^\s*(\d+)(?:-| - )(\d+)\s*$/);
+  if (!m) return null;
+  const setsWon = parseInt(m[1], 10);
+  const setsLost = parseInt(m[2], 10);
   return { setsWon, setsLost };
 }
 
@@ -131,17 +132,23 @@ export function splitRating(s) {
   return { value: Number(m[1]), deviation: m[2] != null ? Number(m[2]) : null };
 }
 
-const nameTokens = (s) =>
-  String(s || '').toLowerCase().split(/[\s,]+/).filter(Boolean).sort();
+const nameTokens = (s) => String(s || '').split(/[\s,]+/).filter(Boolean);
 
 /**
  * True when a search query names exactly this player, in any order:
  * "Ma Long" and "long ma" both match "Ma, Long", but not "Long, Mark".
+ * Umlauts may be typed as "ö", "o" or "oe".
  */
 export function isExactNameMatch(query, playerName) {
   const q = nameTokens(query);
   const n = nameTokens(playerName);
-  return q.length > 0 && q.length === n.length && q.every((t, i) => t === n[i]);
+  if (q.length === 0 || q.length !== n.length) return false;
+  return q.every((t) => {
+    const i = n.findIndex((x) => sameWord(t, x));
+    if (i < 0) return false;
+    n.splice(i, 1);
+    return true;
+  });
 }
 
 /**
@@ -150,10 +157,13 @@ export function isExactNameMatch(query, playerName) {
  */
 export function relativeTimeFrom(date, lang = 'en', now = new Date()) {
   if (!date) return '';
-  const days = Math.round((now - date) / 86400000);
-  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
-  if (days < 7) return rtf.format(-Math.max(days, 0), 'day');
-  if (days < 60) return rtf.format(-Math.round(days / 7), 'week');
-  if (days < 365) return rtf.format(-Math.round(days / 30.44), 'month');
-  return rtf.format(-Math.round(days / 365.25), 'year');
+  const days = Math.max(0, Math.round((now - date) / 86400000));
+  // "today", "yesterday", but "1 month ago" rather than the vaguer "last month".
+  if (days < 7) return new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-days, 'day');
+  const rtf = new Intl.RelativeTimeFormat(lang, { numeric: 'always' });
+  // Always rounded down, and in months up to two years: 18 months must not
+  // read as "2 years ago".
+  if (days < 60) return rtf.format(-Math.floor(days / 7), 'week');
+  if (days < 731) return rtf.format(-Math.floor(days / 30.44), 'month');
+  return rtf.format(-Math.floor(days / 365.25), 'year');
 }

@@ -20,6 +20,8 @@ const translations = {
     findAPlayer: 'Find a Player',
     searchSubtitle: "Search Ratings Central's database of 128,000+ players",
     enterPlayerName: 'Enter player name',
+    enterNameOrId: 'Enter name or player ID',
+    openSearch: 'Search players',
     search: 'Search',
     searching: 'Searching…',
     searchMinChars: 'Type at least 2 characters to search',
@@ -35,6 +37,10 @@ const translations = {
     sortRelevance: 'Relevance',
     sortRating: 'Rating',
     sortRecent: 'Recently active',
+    activeOnly: 'Active only',
+    playersShownOf: (n, all) => `${n} active of ${all} players found`,
+    noActivePlayers: 'None of the players found has played in the last 24 months.',
+    showInactive: 'Show inactive players',
     ratingDeviationHint: (d) => `±${d} is the rating's uncertainty: fewer or older games mean a larger range`,
     lastPlayedLabel: 'Last played',
 
@@ -48,6 +54,7 @@ const translations = {
     kpiCurrent: 'Current rating',
     kpiPeak: 'Peak',
     kpiLowest: (n) => `Lowest ${n}`,
+    kpiProvisional: 'provisional',
     kpiWinRate: 'Win rate',
     kpiRecord: (w, l) => `${w} W · ${l} L`,
     kpiMatches: 'Matches',
@@ -66,6 +73,10 @@ const translations = {
     chartRange: 'Time range',
     chartLegend: 'Line = rating · band = ± uncertainty',
     chartPeak: (r) => `Peak ${r}`,
+    chartEarlyNote: (d) => `Peak and lowest rating only count ratings with an uncertainty of ±${d} or less. The line is dashed where it is higher.`,
+    chartProvisionalOnly: (d) => `All ratings so far are provisional: their uncertainty is above ±${d}.`,
+    chartShowEarly: 'Show early phase in full',
+    chartHideEarly: 'Zoom to settled ratings',
     setsLabel: 'Game scores',
     wonShort: 'W',
     showMore: 'Show more',
@@ -90,13 +101,14 @@ const translations = {
     seasonSelect: 'Select Season',
     seasonRecord: 'Record',
     seasonSets: 'Sets',
-    seasonPoints: 'Points',
+    seasonRatingChange: 'Rating change',
+    seasonMatchPoints: 'Match points',
+    seasonCompetitions: 'Competitions',
+    seasonPrevious: (v) => `Last season: ${v}`,
     seasonNoMatches: 'No matches in this season',
-    seasonFrom: 'From',
-    seasonTo: 'To',
     seasonVsStronger: 'vs. Stronger',
     seasonVsWeaker: 'vs. Weaker',
-    seasonStrengthNote: 'Compared to the opponent\u2019s rating at the time of the match',
+    seasonStrengthNote: 'Stronger and weaker: by both players\u2019 ratings at the time of the match.',
 
     // Event page
     back: '← Back',
@@ -113,6 +125,12 @@ const translations = {
     colPtChange: 'Pt Change',
     colScore: 'Score',
     noMatchData: 'No match data available for this player.',
+    eventAllPlayers: 'All participants',
+    eventPlayerCount: (n) => `${n} participant${n !== 1 ? 's' : ''}`,
+    eventFilter: 'Filter by name…',
+    eventSortGain: 'Biggest gain',
+    eventSortLoss: 'Biggest loss',
+    eventNoPlayers: 'No participants found',
 
     // History table
     noRatingHistory: 'No rating history available',
@@ -138,6 +156,9 @@ const translations = {
     colWinPct: 'Win %',
 
     // Comparison page
+    compareHeading: 'Player comparison',
+    commonOpponents: 'Common opponents',
+    noCommonOpponents: 'These two have not met any of the same opponents.',
     compareTitle: 'Head-to-head vs.',
     searchOpponent: 'Search any player to compare against…',
     h2hHint: 'Click an opponent to see every match against them and compare with other players.',
@@ -182,10 +203,12 @@ const translations = {
     findAPlayer: 'Spieler suchen',
     searchSubtitle: 'Durchsuche die Ratings-Central-Datenbank mit über 128.000 Spielern',
     enterPlayerName: 'Spielername eingeben',
+    enterNameOrId: 'Name oder Spieler-ID eingeben',
+    openSearch: 'Spieler suchen',
     search: 'Suchen',
     searching: 'Suche läuft…',
     searchMinChars: 'Gib mindestens 2 Zeichen ein, um zu suchen',
-    noPlayersFound: (q) => `Keine Spieler gefunden für „${q}"`,
+    noPlayersFound: (q) => `Keine Spieler gefunden für „${q}“`,
     playersFound: (n) => `${n} Spieler gefunden`,
     colRating: 'Wertung',
     colName: 'Name',
@@ -197,6 +220,10 @@ const translations = {
     sortRelevance: 'Relevanz',
     sortRating: 'Wertung',
     sortRecent: 'Zuletzt aktiv',
+    activeOnly: 'Nur Aktive',
+    playersShownOf: (n, all) => `${n} aktive von ${all} gefundenen Spielern`,
+    noActivePlayers: 'Keiner der gefundenen Spieler hat in den letzten 24 Monaten gespielt.',
+    showInactive: 'Inaktive anzeigen',
     ratingDeviationHint: (d) => `±${d} ist die Unsicherheit der Wertung: wenige oder alte Spiele bedeuten eine größere Spanne`,
     lastPlayedLabel: 'Zuletzt gespielt',
 
@@ -210,6 +237,7 @@ const translations = {
     kpiCurrent: 'Aktuelle Wertung',
     kpiPeak: 'Höchstwert',
     kpiLowest: (n) => `Tiefstwert ${n}`,
+    kpiProvisional: 'vorläufig',
     kpiWinRate: 'Siegquote',
     kpiRecord: (w, l) => `${w} S · ${l} N`,
     kpiMatches: 'Spiele',
@@ -228,6 +256,10 @@ const translations = {
     chartRange: 'Zeitraum',
     chartLegend: 'Linie = Wertung · Fläche = ± Unsicherheit',
     chartPeak: (r) => `Höchstwert ${r}`,
+    chartEarlyNote: (d) => `Höchst- und Tiefstwert berücksichtigen nur Wertungen mit höchstens ±${d} Unsicherheit. Wo sie größer ist, ist die Linie gestrichelt.`,
+    chartProvisionalOnly: (d) => `Alle bisherigen Wertungen sind vorläufig: Ihre Unsicherheit liegt über ±${d}.`,
+    chartShowEarly: 'Anfangsphase ganz zeigen',
+    chartHideEarly: 'Auf gesicherte Wertungen zoomen',
     setsLabel: 'Satzergebnisse',
     wonShort: 'S',
     showMore: 'Mehr anzeigen',
@@ -252,13 +284,14 @@ const translations = {
     seasonSelect: 'Saison wählen',
     seasonRecord: 'Bilanz',
     seasonSets: 'Sätze',
-    seasonPoints: 'Punkte',
+    seasonRatingChange: 'Wertungsänderung',
+    seasonMatchPoints: 'Spielpunkte',
+    seasonCompetitions: 'Bewerbe',
+    seasonPrevious: (v) => `Vorsaison: ${v}`,
     seasonNoMatches: 'Keine Spiele in dieser Saison',
-    seasonFrom: 'Von',
-    seasonTo: 'Bis',
     seasonVsStronger: 'gg. Stärkere',
     seasonVsWeaker: 'gg. Schwächere',
-    seasonStrengthNote: 'Verglichen mit der Wertung des Gegners zum Zeitpunkt des Spiels',
+    seasonStrengthNote: 'Stärkere und Schwächere: nach den Wertungen beider Spieler zum Zeitpunkt des Spiels.',
 
     // Event page
     back: '← Zurück',
@@ -275,6 +308,12 @@ const translations = {
     colPtChange: 'Punktänderung',
     colScore: 'Spielstand',
     noMatchData: 'Keine Spieldaten für diesen Spieler verfügbar.',
+    eventAllPlayers: 'Alle Teilnehmer',
+    eventPlayerCount: (n) => `${n} Teilnehmer`,
+    eventFilter: 'Nach Name filtern…',
+    eventSortGain: 'Größter Gewinn',
+    eventSortLoss: 'Größter Verlust',
+    eventNoPlayers: 'Keine Teilnehmer gefunden',
 
     // History table
     noRatingHistory: 'Kein Wertungsverlauf verfügbar',
@@ -300,6 +339,9 @@ const translations = {
     colWinPct: 'Siegquote',
 
     // Comparison page
+    compareHeading: 'Spielervergleich',
+    commonOpponents: 'Gemeinsame Gegner',
+    noCommonOpponents: 'Die beiden haben keine gemeinsamen Gegner.',
     compareTitle: 'Direkte Duelle gegen',
     searchOpponent: 'Beliebigen Spieler zum Vergleich suchen…',
     h2hHint: 'Klicke auf einen Gegner, um alle Spiele gegen ihn zu sehen und mit anderen Spielern zu vergleichen.',
@@ -345,4 +387,22 @@ export function errorText(tr, e) {
     case 'upstream': return tr.errUpstream;
     default: return tr.errGeneric;
   }
+}
+
+// Keep <html lang> in step with the UI language (screen readers, translation prompts).
+lang.subscribe(l => {
+  if (typeof document !== 'undefined') document.documentElement.lang = l;
+});
+
+const APP_TITLE = 'RC Explorer';
+
+/**
+ * Sets the browser title to "<name> – RC Explorer" (or just the app name when
+ * there is no name yet). Returns a cleanup that restores the app name, for use
+ * as the return value of an $effect.
+ */
+export function setPageTitle(name) {
+  if (typeof document === 'undefined') return;
+  document.title = name ? `${name} – ${APP_TITLE}` : APP_TITLE;
+  return () => { document.title = APP_TITLE; };
 }

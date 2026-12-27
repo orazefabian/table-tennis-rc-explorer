@@ -1,5 +1,6 @@
 <script>
   import { lang, t } from './lib/i18n.js';
+  import HeaderSearch from './components/HeaderSearch.svelte';
   import Search from './pages/Search.svelte';
   import Player from './pages/Player.svelte';
   import Event from './pages/Event.svelte';
@@ -13,8 +14,8 @@
     const [path, queryString] = raw.split('?');
     const pm = path.match(/^\/player\/(\d+)(?:\/([a-z0-9]+))?$/);
     if (pm) return { page: 'player', id: pm[1], tab: pm[2] || 'overview' };
-    const em = path.match(/^\/event\/(\d+)\/(\d+)$/);
-    if (em) return { page: 'event', eventId: em[1], playerId: em[2] };
+    const em = path.match(/^\/event\/(\d+)(?:\/(\d+))?$/);
+    if (em) return { page: 'event', eventId: em[1], playerId: em[2] || '' };
     const cm = path.match(/^\/compare\/(\d+)$/);
     if (cm) {
       const players = new URLSearchParams(queryString || '').get('players') || '';
@@ -53,6 +54,7 @@
     <a href="#/rankings" class="nav-link" aria-current={current.page === 'rankings' ? 'page' : undefined}>{$t.navRankings}</a>
     <span class="tagline">{$t.tagline}</span>
     <div class="lang-spacer"></div>
+    {#if current.page !== 'search'}<HeaderSearch />{/if}
     <button class="lang-toggle" onclick={toggleLang} aria-label="Switch language">
       {$lang === 'en' ? 'DE' : 'EN'}
     </button>
