@@ -15,6 +15,6 @@
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["api/**/*", "server.ts"],
+  "include": ["api/**/*", "backend/**/*", "server.ts"],
   "exclude": ["node_modules", "dist"]
 }
