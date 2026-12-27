@@ -1,6 +1,7 @@
 <script>
-  import { t } from '../lib/i18n.js';
+  import { t, lang } from '../lib/i18n.js';
   import { classifyChange } from '../lib/utils.js';
+  import { formatDate } from '../lib/format.js';
   import Score from './Score.svelte';
 
   // `history` supplies event names and per-event rating changes for the group
@@ -84,16 +85,16 @@
           <div class="match-group-title">
             <span class="match-group-name">
               {#if group.eventId && playerId}
-                <a href="#/event/{group.eventId}/{playerId}" class="event-link">{group.name || group.date}</a>
+                <a href="#/event/{group.eventId}/{playerId}" class="event-link">{group.name || formatDate(group.date, $lang)}</a>
               {:else}
-                {group.name || group.date}
+                {group.name || formatDate(group.date, $lang)}
               {/if}
             </span>
             <span class="match-group-date date-cell">
               {#if group.eventId && playerId}
-                <a href="#/event/{group.eventId}/{playerId}">{group.date}</a>
+                <a href="#/event/{group.eventId}/{playerId}">{formatDate(group.date, $lang)}</a>
               {:else}
-                {group.date}
+                {formatDate(group.date, $lang)}
               {/if}
               {#if group.event}· {group.event.initialRating} → {group.event.finalRating}{/if}
             </span>

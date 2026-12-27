@@ -1,8 +1,9 @@
 <script>
-  import { searchPlayers } from "../lib/api.js";
+  import { findPlayers, isActive, isPlayerId } from "../lib/search.js";
   import { t, lang, errorText } from "../lib/i18n.js";
   import { rememberQuery, getRecentPlayers, clearRecentPlayers } from "../lib/recent.js";
   import { splitRating, isExactNameMatch, relativeTimeFrom, parseDate } from "../lib/utils.js";
+  import { formatDate } from "../lib/format.js";
   import { onDestroy } from "svelte";
 
   // The query lives in the URL (#/search?q=…) so results survive a reload and
@@ -19,6 +20,10 @@
   let resultsQuery = $state("");
   let sortKey = $state("relevance");
   let recent = $state(getRecentPlayers());
+  let activeOnly = $state(false);
+  // Short names match over a thousand players, so the list grows in steps.
+  const STEP = 50;
+  let shown = $state(STEP);
 
   function clearRecent() {
     clearRecentPlayers();
@@ -41,15 +46,19 @@
         date,
         ago: relativeTimeFrom(date, $lang),
         bar: value == null ? 0 : Math.min(100, Math.round((value / BAR_MAX) * 100)),
-        exact: isExactNameMatch(resultsQuery, p.name),
+        active: isActive(date),
+        // A player found by ID is always the one that was meant.
+        exact: isPlayerId(resultsQuery) || isExactNameMatch(resultsQuery, p.name),
       };
     })
   );
 
   const sorted = $derived.by(() => {
-    const list = [...enriched];
+    const list = activeOnly ? enriched.filter(p => p.active || isPlayerId(resultsQuery)) : [...enriched];
     if (sortKey === "rating") list.sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
     else if (sortKey === "recent") list.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0));
+    // Relevance: people mostly look for someone who still plays.
+    else list.sort((a, b) => b.active - a.active || a.order - b.order);
     return list;
   });
 
@@ -64,6 +73,25 @@
       { label: $t.exactMatches, players: exact },
       { label: $t.similarNames, players: rest },
     ];
+  });
+
+  // The groups cut to the part of the list that is shown.
+  const visibleGroups = $derived.by(() => {
+    let room = shown;
+    const out = [];
+    for (const g of groups) {
+      if (room <= 0) break;
+      out.push({ ...g, players: g.players.slice(0, room) });
+      room -= g.players.length;
+    }
+    return out;
+  });
+
+  $effect(() => {
+    resultsQuery;
+    sortKey;
+    activeOnly;
+    shown = STEP;
   });
 
   const sortOptions = $derived([
@@ -131,7 +159,7 @@
     searched = true;
     // Don't keep showing results (or "no players") of an older query as if they belonged to this one.
     try {
-      const found = await searchPlayers(q);
+      const found = await findPlayers(q);
       if (thisSearch !== searchId) return;
       results = found;
       resultsQuery = q;
@@ -161,7 +189,8 @@
     <div class="search-box">
       <input
         type="text"
-        placeholder={$t.enterPlayerName}
+        placeholder={$t.enterNameOrId}
+        aria-label={$t.enterNameOrId}
         value={query}
         oninput={handleInput}
         onkeydown={handleKeydown}
@@ -218,7 +247,7 @@
     <div class="empty">{$t.noPlayersFound(resultsQuery)}</div>
   {:else if results.length > 0}
     <div class="results-toolbar">
-      <div class="results-count">{$t.playersFound(results.length)}</div>
+      <div class="results-count">{activeOnly && sorted.length < results.length ? $t.playersShownOf(sorted.length, results.length) : $t.playersFound(results.length)}</div>
       <div class="sort-chips" role="group" aria-label={$t.sortBy}>
         {#each sortOptions as opt (opt.key)}
           <button
@@ -229,10 +258,24 @@
             onclick={() => (sortKey = opt.key)}
           >{opt.label}</button>
         {/each}
+        <button
+          type="button"
+          class="chip active-only"
+          class:active={activeOnly}
+          aria-pressed={activeOnly}
+          onclick={() => (activeOnly = !activeOnly)}
+        >{activeOnly ? "✓ " : ""}{$t.activeOnly}</button>
       </div>
     </div>
 
-    {#each groups as group, gi (gi)}
+    {#if sorted.length === 0}
+      <div class="empty">
+        {$t.noActivePlayers}
+        <button type="button" class="link-btn" onclick={() => (activeOnly = false)}>{$t.showInactive}</button>
+      </div>
+    {/if}
+
+    {#each visibleGroups as group, gi (gi)}
       {#if group.label}
         <h2 class="results-group-label">{group.label}</h2>
       {/if}
@@ -242,7 +285,7 @@
             <a class="result-row" class:exact={player.exact && group.label} href="#/player/{player.id}">
               <span class="result-name">
                 <span class="name">{player.name}</span>
-                <span class="meta">ID {player.id}</span>
+                <span class="meta">{player.country ? `${player.country} · ` : ""}ID {player.id}</span>
               </span>
               <span class="result-rating">
                 {#if player.value != null}
@@ -258,14 +301,27 @@
                 {/if}
               </span>
               <span class="result-date">
-                <span class="sr-only">{$t.lastPlayedLabel}: </span>
-                <span class="ago">{player.ago || player.lastPlayed}</span>
-                {#if player.ago}<span class="abs">{player.lastPlayed}</span>{/if}
+                {#if player.lastPlayed}
+                  <span class="sr-only">{$t.lastPlayedLabel}: </span>
+                  <span class="ago">{player.ago || player.lastPlayed}</span>
+                  {#if player.ago}<span class="abs">{formatDate(player.lastPlayed, $lang)}</span>{/if}
+                {/if}
               </span>
             </a>
           </li>
         {/each}
       </ul>
     {/each}
+    {#if sorted.length > shown}
+      <button type="button" class="show-more" onclick={() => (shown += STEP)}>{$t.showMore}</button>
+    {/if}
   {/if}
 </div>
+
+<style>
+  @media (min-width: 641px) {
+    .active-only {
+      margin-left: 0.5rem;
+    }
+  }
+</style>
