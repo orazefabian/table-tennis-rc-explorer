@@ -32,7 +32,7 @@
 
   function toggleSort(col) {
     if (sortBy === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
-    else { sortBy = col; sortDir = 'desc'; }
+    else { sortBy = col; sortDir = col === 'name' ? 'asc' : 'desc'; }
   }
 
   // Communicates the current sort to assistive technology.

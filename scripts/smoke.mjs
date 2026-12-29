@@ -188,6 +188,9 @@ await step('keyboard access', async () => {
 
   const ariaSort = await page.locator('.h2h-section th').first().getAttribute('aria-sort');
   check('sorted column exposes aria-sort', ariaSort && ariaSort !== 'none', String(ariaSort));
+  const names = (await page.locator('.h2h-section tbody tr .opponent-cell').allTextContents()).map((n) => n.trim());
+  const sortedAsc = [...names].sort((x, y) => x.localeCompare(y));
+  check('first tap on the opponent column sorts A to Z', names.join('|') === sortedAsc.join('|'), names.slice(0, 3).join(', '));
 });
 
 // --- Head-to-head comparison page ---
