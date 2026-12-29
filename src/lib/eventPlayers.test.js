@@ -15,6 +15,12 @@ test('sorting, with ties by name', () => {
 
 test('filtering by parts of the name, in any order and without accents', () => {
   assert.deepEqual(names({ filter: 'anna koch' }), ['Köchler']);
+  assert.deepEqual(names({ filter: 'Koechler' }), ['Köchler']);
+  const special = [p('Strauß, Eva', '1', ''), p('Łukasik, Jan', '1', ''), p('Sørensen, Bo', '1', '')];
+  const found = (filter) => listPlayers(special, { filter }).map(x => x.name.split(',')[0]);
+  assert.deepEqual(found('Strauss'), ['Strauß']);
+  assert.deepEqual(found('Lukasik'), ['Łukasik']);
+  assert.deepEqual(found('Sorensen'), ['Sørensen']);
   assert.deepEqual(names({ filter: 'qq' }), []);
   assert.equal(names({ filter: '  ' }).length, 4);
 });

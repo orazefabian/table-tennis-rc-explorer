@@ -1,6 +1,5 @@
 import { parseRating } from './utils.js';
-
-const fold = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+import { nameContains } from './names.js';
 
 /** "−12" or "+5" as a number; 0 when there is none. */
 export function changeOf(change) {
@@ -19,8 +18,8 @@ const ORDERS = {
 
 /** An event's participants, filtered by name (accents optional) and sorted. */
 export function listPlayers(players, { filter = '', sort = 'rating' } = {}) {
-  const words = fold(filter).split(/[\s,]+/).filter(Boolean);
+  const words = String(filter || '').split(/[\s,]+/).filter(Boolean);
   return players
-    .filter(p => words.every(w => fold(p.name).includes(w)))
+    .filter(p => words.every(w => nameContains(p.name, w)))
     .sort((a, b) => ORDERS[sort](a, b) || byName(a, b));
 }
