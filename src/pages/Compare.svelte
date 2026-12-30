@@ -6,7 +6,7 @@
   import { parseSets, classifyChange, parseDate, splitRating } from '../lib/utils.js';
   import { formatDate } from '../lib/format.js';
   import { lang } from '../lib/i18n.js';
-  import { commonOpponents, playerFigures } from '../lib/compare.js';
+  import { commonOpponents, playerFigures, shortLabels } from '../lib/compare.js';
   import Score from '../components/Score.svelte';
   import PlayerPicker from '../components/PlayerPicker.svelte';
   import CompareChart from '../components/CompareChart.svelte';
@@ -163,7 +163,7 @@
   let commonShown = $state(COMMON_STEP);
 
   const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
-  const surname = (name) => name.split(',')[0];
+  const headings = $derived(shortLabels(sides.map((s) => ({ id: s.id, name: s.name }))));
 
   function goBack() {
     if (hasInAppHistory()) window.history.back();
@@ -332,7 +332,7 @@
               <thead>
                 <tr>
                   <th>{$t.colOpponent}</th>
-                  {#each sides as side (side.id)}<th>{surname(side.name)}</th>{/each}
+                  {#each sides as side, i (side.id)}<th>{headings[i]}</th>{/each}
                 </tr>
               </thead>
               <tbody>

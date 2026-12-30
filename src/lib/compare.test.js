@@ -22,3 +22,11 @@ test('figures', () => {
     { wins: 2, losses: 1, winPct: 67, form: -4, lastActive: '2026-01-06' });
   assert.deepEqual(playerFigures([], []), { wins: 0, losses: 0, winPct: null, form: null, lastActive: '' });
 });
+
+test('shortLabels: surname, initial, full name, ID', async () => {
+  const { shortLabels } = await import('./compare.js');
+  assert.deepEqual(shortLabels([{ id: 1, name: 'Muster, Max' }, { id: 2, name: 'Beispiel, Eva' }]), ['Muster', 'Beispiel']);
+  assert.deepEqual(shortLabels([{ id: 1, name: 'Testmann, Paula' }, { id: 2, name: 'Testmann, Hanna' }]), ['Testmann P.', 'Testmann H.']);
+  assert.deepEqual(shortLabels([{ id: 1, name: 'Testmann, Paula' }, { id: 2, name: 'Testmann, Petra' }]), ['Testmann, Paula', 'Testmann, Petra']);
+  assert.deepEqual(shortLabels([{ id: 1, name: 'Testmann, Paula' }, { id: 2, name: 'Testmann, Paula' }]), ['Testmann, Paula (#1)', 'Testmann, Paula (#2)']);
+});

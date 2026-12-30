@@ -46,3 +46,22 @@ export function commonOpponents(matchesA, matchesB, idA, idB) {
       played(y.a) + played(y.b) - played(x.a) - played(x.b) ||
       x.name.localeCompare(y.name));
 }
+
+/**
+ * Short column headings for players named "Surname, First": the surname when
+ * that tells them apart, else surname plus initial, else the full name, and as
+ * a last resort the full name with the player ID.
+ */
+export function shortLabels(players) {
+  const part = (name, i) => String(name || '').split(',').map((s) => s.trim())[i] || '';
+  const key = (s) => s.toLowerCase();
+  const sur = players.map((p) => part(p.name, 0));
+  const init = players.map((p) => {
+    const first = part(p.name, 1);
+    return first ? `${sur[players.indexOf(p)]} ${first[0]}.` : sur[players.indexOf(p)];
+  });
+  const full = players.map((p) => String(p.name || '').replace(/\s*,\s*/, ', '));
+  const unique = (labels) => labels.every((l, i) => labels.findIndex((m) => key(m) === key(l)) === i);
+  for (const labels of [sur, init, full]) if (unique(labels)) return labels;
+  return full.map((n, i) => `${n} (#${players[i].id})`);
+}
