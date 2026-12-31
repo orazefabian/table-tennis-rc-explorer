@@ -15,6 +15,7 @@
   });
 
   let query = $state('');
+  let expanded = $state(false);
   let results = $state([]);
   let loading = $state(false);
   let error = $state(null);
@@ -38,7 +39,14 @@
     error = null;
   }
 
+  // Moving between the field and a result stays inside this picker. Keep the
+  // query and results when dismissing so focusing the field can reopen them.
+  function handleInteraction(e) {
+    expanded = root.contains(e.target);
+  }
+
   function handleInput(e) {
+    expanded = true;
     query = e.target.value;
     clearTimeout(debounceTimer);
     if (query.trim().length >= 2) {
@@ -100,6 +108,9 @@
   }
 </script>
 
+<svelte:document onpointerdown={handleInteraction} onfocusin={handleInteraction} />
+<svelte:window onhashchange={() => (expanded = false)} />
+
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="player-picker" bind:this={root} onkeydown={handleNavigation}>
   <input
@@ -112,7 +123,7 @@
     onkeydown={handleKeydown}
   />
 
-  {#if query.trim().length > 0}
+  {#if expanded && query.trim().length > 0}
     <div class="picker-results">
       {#if query.trim().length < 2}
         <div class="picker-note">{$t.searchMinChars}</div>
