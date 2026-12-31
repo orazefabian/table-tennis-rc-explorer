@@ -47,8 +47,14 @@
   let limit = $derived(groupLimit || shownGroups);
   let visible = $derived(groups.slice(0, limit));
 
-  let wins = $derived(matches.filter(m => m.result === 'W').length);
-  let losses = $derived(matches.filter(m => m.result === 'L').length);
+  // The record follows the opponent filter but not the wins/losses filter.
+  let scoped = $derived(
+    filterOpponent
+      ? matches.filter(m => m.opponent?.toLowerCase().includes(filterOpponent.toLowerCase()))
+      : matches
+  );
+  let wins = $derived(scoped.filter(m => m.result === 'W').length);
+  let losses = $derived(scoped.filter(m => m.result === 'L').length);
 
   $effect(() => {
     filterOpponent;
@@ -62,7 +68,7 @@
     <div class="record">
       {$t.record}
       <strong><span class="positive">{wins} {$t.wonShort}</span> · <span class="negative">{losses} {$t.lostShort}</span></strong>
-      ({matches.length > 0 ? Math.round(wins / matches.length * 100) : 0} %)
+      {#if scoped.length > 0}({Math.round(wins / scoped.length * 100)} %){/if}
     </div>
     <div class="filters">
       <input type="text" placeholder={$t.filterByOpponent} aria-label={$t.filterByOpponent} bind:value={filterOpponent} />
