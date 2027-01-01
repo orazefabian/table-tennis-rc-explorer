@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ratingExtremes } from './rating.js';
+import { ratingExtremes, recentForm } from './rating.js';
 import { timeTicks } from './timeAxis.js';
 import { formatDate } from './format.js';
 import { relativeTimeFrom } from './utils.js';
@@ -48,4 +48,16 @@ test('relative dates never overstate', () => {
   assert.equal(ago(2025, 6, 15, 'en'), '18 months ago');
   assert.equal(ago(2024, 12, 24), 'vor 2 Jahren');
   assert.equal(ago(2024, 1, 10), 'vor 2 Jahren');
+});
+
+const ev = (initialRating, change) => ({ initialRating, change });
+
+test('form ignores events that started from an unsettled rating', () => {
+  // newest first: a newcomer whose first events started at ±190 and above
+  assert.deepEqual(recentForm([ev('982±105', '+35'), ev('1042±130', '−60'), ev('862±190', '+180'), ev('450', '+412')]),
+    { total: null, up: 0, down: 0 });
+  assert.deepEqual(recentForm([ev('1000±70', '+20'), ev('990±75', '−5'), ev('862±190', '+180')]),
+    { total: 15, up: 1, down: 1 });
+  assert.deepEqual(recentForm([ev('1500±40', '−14'), ev('1510±40', '+2')]), { total: -12, up: 1, down: 1 });
+  assert.equal(recentForm([]), null);
 });
