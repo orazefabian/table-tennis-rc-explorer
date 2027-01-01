@@ -4,7 +4,7 @@
   import { splitRating } from '../lib/utils.js';
   import { formatDate } from '../lib/format.js';
   import { lang } from '../lib/i18n.js';
-  import { ratingExtremes } from '../lib/rating.js';
+  import { ratingExtremes, recentForm } from '../lib/rating.js';
   import { rememberPlayer, lastQuery } from '../lib/recent.js';
   import RatingChart from '../components/RatingChart.svelte';
   import HistoryTable from '../components/HistoryTable.svelte';
@@ -93,11 +93,6 @@
     loadData(playerId);
   });
 
-  const toNumber = (s) => {
-    const m = String(s || '').replace(/[−–—]/g, '-').match(/[+-]?\d+(?:\.\d+)?/);
-    return m ? Number(m[0]) : null;
-  };
-
   let rating = $derived(splitRating(player?.rating));
 
   let initials = $derived.by(() => {
@@ -119,8 +114,7 @@
     const losses = matches.filter(m => m.result === 'L').length;
     const opponents = headToHead.filter(h => h.name !== 'total').length;
     const firstYear = history.length ? (history[history.length - 1].date || '').slice(0, 4) : '';
-    const recent = history.slice(0, 5).map(e => toNumber(e.change)).filter(n => n !== null);
-    const form = recent.reduce((a, b) => a + b, 0);
+    const recentFormValue = recentForm(history);
     const list = [];
     if (extremes) {
       list.push({
@@ -136,13 +130,18 @@
     if (history.length) {
       list.push({ label: $t.kpiEvents, value: history.length, sub: firstYear ? $t.kpiSince(firstYear) : '' });
     }
-    if (recent.length) {
-      list.push({
-        label: $t.kpiForm,
-        value: (form > 0 ? '+' : form < 0 ? '−' : '±') + Math.abs(form),
-        sub: $t.kpiFormSub(recent.filter(n => n > 0).length, recent.filter(n => n < 0).length),
-        tone: form > 0 ? 'positive' : form < 0 ? 'negative' : '',
-      });
+    if (recentFormValue) {
+      const form = recentFormValue.total;
+      if (form === null) {
+        list.push({ label: $t.kpiForm, value: '–', sub: $t.kpiFormProvisional });
+      } else {
+        list.push({
+          label: $t.kpiForm,
+          value: (form > 0 ? '+' : form < 0 ? '−' : '±') + Math.abs(form),
+          sub: $t.kpiFormSub(recentFormValue.up, recentFormValue.down),
+          tone: form > 0 ? 'positive' : form < 0 ? 'negative' : '',
+        });
+      }
     }
     return list;
   });

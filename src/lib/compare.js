@@ -1,19 +1,14 @@
-/** "−12" or "+5" as a number; null when there is none. */
-function toNumber(change) {
-  const m = String(change || '').replace(/[−–—]/g, '-').match(/[+-]?\d+/);
-  return m ? Number(m[0]) : null;
-}
+import { recentForm } from './rating.js';
 
 /** The figures shown side by side for one player. `history` is newest first. */
 export function playerFigures(matches, history) {
   const wins = matches.filter(m => m.result === 'W').length;
   const losses = matches.filter(m => m.result === 'L').length;
-  const recent = history.slice(0, 5).map(e => toNumber(e.change)).filter(n => n !== null);
   return {
     wins,
     losses,
     winPct: wins + losses ? Math.round((wins / (wins + losses)) * 100) : null,
-    form: recent.length ? recent.reduce((a, b) => a + b, 0) : null,
+    form: recentForm(history)?.total ?? null,
     lastActive: history[0]?.date || matches[0]?.date || '',
   };
 }
