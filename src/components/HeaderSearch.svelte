@@ -10,12 +10,17 @@
     open = false;
     navigate(`/player/${player.id}`);
   }
+
+  function more(q) {
+    open = false;
+    navigate(`/search?q=${encodeURIComponent(q)}`);
+  }
 </script>
 
 <div class="header-search" class:open>
   <div class="header-search-box">
     {#key open}
-      <PlayerPicker onpick={pick} placeholder={$t.enterNameOrId} autofocus={open} onclose={() => (open = false)} />
+      <PlayerPicker onpick={pick} onmore={more} placeholder={$t.enterNameOrId} autofocus={open} onclose={() => (open = false)} />
     {/key}
   </div>
   <button type="button" class="header-search-toggle" aria-label={$t.openSearch} aria-expanded={open} onclick={() => (open = !open)}>

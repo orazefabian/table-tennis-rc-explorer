@@ -5,8 +5,9 @@
 
   // A compact "find any Ratings Central player" box. Picking a result calls
   // `onpick(player)` and clears the box; players whose IDs are in `exclude`
-  // are left out of the results.
-  let { onpick, exclude = [], placeholder = '', autofocus = false, onclose = () => {} } = $props();
+  // are left out of the results. Enter picks a single result; with several it
+  // calls `onmore(query)` when given (the header opens the full search).
+  let { onpick, exclude = [], placeholder = '', autofocus = false, onclose = () => {}, onmore = null } = $props();
 
   let root = $state();
   let input = $state();
@@ -51,10 +52,16 @@
     }
   }
 
-  function handleKeydown(e) {
-    if (e.key === 'Enter') {
-      clearTimeout(debounceTimer);
-      doSearch();
+  async function handleKeydown(e) {
+    if (e.key !== 'Enter') return;
+    clearTimeout(debounceTimer);
+    const q = query.trim();
+    const done = await doSearch();
+    if (!done || error) return;
+    if (visible.length === 1) pick(visible[0]);
+    else if (visible.length > 1 && onmore) {
+      reset();
+      onmore(q);
     }
   }
 
@@ -77,21 +84,22 @@
 
   async function doSearch() {
     const q = query.trim();
-    if (q.length < 2) return;
+    if (q.length < 2) return false;
     const thisSearch = ++searchId;
     loading = true;
     error = null;
     searched = true;
     try {
       const found = await findPlayers(q);
-      if (thisSearch !== searchId) return;
+      if (thisSearch !== searchId) return false;
       results = found;
     } catch (e) {
-      if (thisSearch !== searchId) return;
+      if (thisSearch !== searchId) return false;
       error = e;
       results = [];
     }
-    if (thisSearch === searchId) loading = false;
+    loading = false;
+    return true;
   }
 
   function pick(player) {
